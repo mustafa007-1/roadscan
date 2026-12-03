@@ -1,0 +1,17 @@
+# RoadScan camera calibration.
+#
+# Not calibrated yet: defects are still detected, tracked and counted, but every
+# severity is reported as NOT MEASURED until you calibrate your dashcam mounting:
+#
+#   python training/calibrate.py --video path/to/your_dashcam.mp4 --time 5 \
+#       --quad-length-m 12 --lane-width-m 3.5 --out config/calibration.yaml
+#
+# (click the 4 lane-edge points on a straight, flat road; see README "Camera calibration").
+
+calibrated: false
+image_size: null        # [width, height] of the calibration frame
+src_points: null        # [[x,y] bottom-left, bottom-right, top-right, top-left] on your lane's edges
+quad_length_lw: null    # length of that road stretch in lane widths
+lane_width_m: null      # optional: real lane width in metres (only to also report metres)
+horizon_y: null         # optional: first image row of the road region
+notes: ""

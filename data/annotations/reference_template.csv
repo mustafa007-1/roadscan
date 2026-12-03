@@ -1,0 +1,4 @@
+ref_id,damage_class,timestamp_s,severity
+1,D40,12.4,HIGH
+2,D00,15.0,LOW
+3,D20,21.7,MEDIUM

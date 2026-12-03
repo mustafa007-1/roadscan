@@ -1,0 +1,465 @@
+# RoadScan — Road Damage Detection and Severity Assessment from Dashcam Video
+
+RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria University Islamabad). It reads forward-facing dashcam video and:
+
+1. detects four kinds of road damage with a fine-tuned **YOLO11** model,
+2. follows each defect across frames with **ByteTrack** and **counts it once** (five-frame confirmation rule),
+3. grades its **severity** (LOW / MEDIUM / HIGH) from its size relative to the calibrated **lane width**, measured in a bird's-eye view,
+4. attaches a **GPS position** from the phone's GPS log,
+5. writes an **annotated video with a HUD**, a **CSV report** (one row per defect), a **summary** and a **severity-coloured map**,
+6. offers all of this in a six-page **Streamlit** app.
+
+> RoadScan is a screening aid for road maintenance teams. It does **not** replace certified pavement surveys or engineering judgement. Severity thresholds are experimental heuristics, not validated engineering values.
+
+**Team:** Qasim Mustafa (01-136232-079) · Mustafa Waheed (01-136232-101) · Abdullah Khan (01-136232-085)
+**Course:** Computer Vision, BS(AI)-7A · **Proposal:** [`docs/RoadScan_CV_Project_Proposal.docx`](docs/RoadScan_CV_Project_Proposal.docx)
+
+---
+
+## Contents
+
+1. [Project status](#project-status) · 2. [Objectives](#objectives) · 3. [System architecture](#system-architecture) · 4. [Technologies](#technologies) · 5. [Repository structure](#repository-structure) · 6. [Setup](#setup) · 7. [Dataset acquisition](#dataset-acquisition) · 8. [Dataset preparation](#dataset-preparation) · 9. [Annotation instructions](#annotation-instructions-local-islamabad-set) · 10. [Model training](#model-training) · 11. [Domain adaptation](#domain-adaptation) · 12. [Faster R-CNN baseline](#faster-r-cnn-baseline) · 13. [Video inference](#video-inference) · 14. [GPS preparation](#gps-preparation) · 15. [Camera calibration](#camera-calibration) · 16. [Severity assessment](#severity-assessment) · 17. [Streamlit app](#streamlit-app) · 18. [Evaluation methodology](#evaluation-methodology) · 19. [Configuration](#configuration) · 20. [Testing](#testing) · 21. [Limitations](#limitations) · 22. [Future improvements](#future-improvements) · 23. [References](#references)
+
+---
+
+## Project status
+
+| Part | State |
+|---|---|
+| Code for every stage (data → training → inference → severity → GPS → reports → map → app) | ✅ implemented |
+| Automated tests (66 unit + integration tests, incl. all 6 app pages and the real Ultralytics/ByteTrack path) | ✅ passing (`pytest`) |
+| End-to-end run of the full pipeline through YOLO11 + ByteTrack | ✅ verified on a **synthetic** test video (counted 3 of 3 potholes once each, short-lived tracks rejected) |
+| **Trained RDD2022 weights** | ⏳ **not trained yet** — needs a GPU; run the [Colab notebook](training/notebooks/RoadScan_Colab_Training.ipynb) |
+| Detection / counting / severity **metrics on real data** | ⏳ none yet — they will come from your own training and evaluation runs |
+| Islamabad local dataset | ⏳ to be recorded and annotated by the team |
+| Camera calibration for your dashcam | ⏳ run `training/calibrate.py` once |
+
+Until trained weights exist, the app shows **"Model not trained / not found"** and refuses to process video. RoadScan never substitutes COCO detections or invented boxes. No accuracy figure appears anywhere in this repository until you produce one with `training/evaluate.py`.
+
+The proposal's targets are **targets, not results**: mAP@0.5 ≥ 0.50, F1 ≥ 0.60, counting accuracy within ±15%, severity agreement ≥ 70%, ≥ 20 FPS on a laptop GPU.
+
+---
+
+## Objectives
+
+- Detect and classify road damage: **D00** longitudinal crack, **D10** transverse crack, **D20** alligator crack, **D40** pothole.
+- Count each physical defect **once** although it appears in many frames.
+- Grade severity of every confirmed defect from **measurements normalised by lane width**.
+- Geotag every confirmed defect from a separate GPS log.
+- Measure the **domain gap** between RDD2022 and Islamabad roads, and close it by local fine-tuning.
+- Compare YOLO11n, YOLO11s and a Faster R-CNN baseline on the same held-out data.
+
+Class IDs are fixed everywhere (dataset conversion, training, inference, tracking, severity, video, CSV, app):
+
+| ID | Code | Name | Severity measure |
+|---:|---|---|---|
+| 0 | D00 | Longitudinal crack | crack length / lane width (+ crack width) |
+| 1 | D10 | Transverse crack | crack length / lane width (+ crack width) |
+| 2 | D20 | Alligator crack | damaged area / lane width² |
+| 3 | D40 | Pothole | pothole width / lane width — never below MEDIUM |
+
+---
+
+## System architecture
+
+![RoadScan architecture](docs/figures/fig1_architecture.png)
+
+```
+dashcam video ─► VideoReader (metadata, frame sampling, resize, timestamps, corrupted-frame skip)
+             ─► Preprocessor (CLAHE + small bilateral filter, road ROI below the horizon)
+             ─► YoloDetector (YOLO11 + ByteTrack via Ultralytics; refuses non-road-damage weights)
+             ─► DefectTracker (history, majority class, five-frame confirmation, once-only defect IDs,
+                               largest box + crop kept for measurement)
+             ─► SeverityEstimator (homography → bird's-eye view, lane-width units, crack skeletonisation)
+             ─► geotagging (video clock ↔ GPS log, interpolation, drift filter, representative frame)
+             ─► outputs: annotated video + HUD · defects.csv · tracks.csv · summary.json/.md · map.html
+```
+
+Training is fully separate from inference (`training/` vs `roadscan/pipeline/`).
+
+![Decision workflow](docs/figures/fig2_flowchart.png)
+
+---
+
+## Technologies
+
+| Technology | Where it is used | Why |
+|---|---|---|
+| Python 3.11 | everywhere | CV / DL ecosystem |
+| Ultralytics **YOLO11** (n, s) on PyTorch | `roadscan/models/detector.py`, `training/train_yolo.py` | primary one-stage detector, fast enough for video |
+| **ByteTrack** (inside Ultralytics) | `YoloDetector.detect(track=True)` | persistent track IDs, keeps low-confidence boxes to survive occlusion |
+| Torchvision **Faster R-CNN** | `roadscan/models/faster_rcnn.py`, `training/train_faster_rcnn.py` | two-stage comparison baseline |
+| OpenCV | video I/O, CLAHE, bilateral filter, homography, drawing | core image processing |
+| scikit-image | `skeletonize` in `roadscan/models/severity.py` | crack length / width |
+| Albumentations | `training/augment_local.py` | rain, shadow, blur, brightness for the small local set |
+| Pandas / Matplotlib | reports, charts | |
+| Folium + streamlit-folium | `roadscan/visualization/map_visualization.py`, map page | severity map |
+| Streamlit | `app.py`, `app_pages/` | user interface |
+| ffmpeg (system or `imageio-ffmpeg`) | `runner.to_browser_mp4` | H.264 video that browsers can play |
+
+No database, cloud service, authentication or mobile app is involved.
+
+---
+
+## Repository structure
+
+```
+roadscan/                         (repository root)
+├── app.py                        Streamlit entry point (6 pages)
+├── app_pages/                    dashboard, video_analysis, detection_results, severity_analysis, interactive_map, reports
+├── config/
+│   ├── settings.yaml             preprocessing, detector, tracking, GPS, output
+│   ├── severity.yaml             experimental severity thresholds (lane-width normalised)
+│   └── calibration.yaml          camera calibration (uncalibrated template until you calibrate)
+├── roadscan/                     the Python package
+│   ├── models/                   detector.py, tracker.py, severity.py, gps.py, faster_rcnn.py
+│   ├── pipeline/                 video_reader.py, preprocessing.py, calibration.py, detection_pipeline.py,
+│   │                             tracking_pipeline.py, geotagging.py, report_generator.py, runner.py
+│   ├── visualization/            annotations.py (boxes + HUD), map_visualization.py, charts.py
+│   ├── datasets/                 voc.py, yolo.py, rdd2022.py, local.py
+│   ├── evaluation/               detection_metrics.py, video_evaluation.py
+│   ├── utils/                    logging.py, validation.py, file_manager.py, helpers.py
+│   ├── classes.py · config.py · errors.py · app_support.py · __main__.py (CLI)
+├── training/                     prepare_dataset.py, convert_annotations.py, prepare_local.py, augment_local.py,
+│                                 train_yolo.py, train_faster_rcnn.py, evaluate.py, compare_models.py,
+│                                 domain_gap.py, evaluate_video.py, calibrate.py, export_onnx.py,
+│                                 notebooks/RoadScan_Colab_Training.ipynb
+├── data/                         raw/ processed/ annotations/ local_islamabad/ (see data/README.md)
+├── weights/                      trained .pt files (git-ignored, see weights/README.md)
+├── outputs/                      videos/ reports/ maps/ (written per processed video)
+├── tests/                        pytest suite + synthetic test-data generators
+└── docs/                         proposal and figures
+```
+
+**Design note.** The proposal sketched top-level folders named `models/`, `pipeline/`, `visualization/` and `utils/`. They live inside the `roadscan/` package instead (`roadscan/models/...`), because top-level packages with such generic names clash with other installed Python packages (`utils`, `models`) and break imports. The structure is otherwise the same.
+
+---
+
+## Setup
+
+### Python environment
+
+```bash
+git clone https://github.com/mustafa007-1/roadscan.git
+cd roadscan
+python3.11 -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install --upgrade pip
+pip install -r requirements.txt
+pytest                               # all tests should pass
+```
+
+### GPU configuration
+
+- Training needs an NVIDIA GPU. Use **Google Colab** (T4) or **Kaggle** (P100/T4); see [`training/notebooks/RoadScan_Colab_Training.ipynb`](training/notebooks/RoadScan_Colab_Training.ipynb). Training scripts refuse to start on a CPU unless you pass `--allow-cpu` (smoke tests only).
+- On a local NVIDIA GPU, install the CUDA build of PyTorch first, e.g. `pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124` (pick your CUDA version on pytorch.org), then `pip install -r requirements.txt`.
+- Check: `python -c "import torch; print(torch.cuda.is_available())"`.
+- Inference runs on GPU automatically if available (`detector.device: null`), otherwise on CPU. If the GPU runs out of memory during video processing, RoadScan switches to CPU for the rest of the run and records a warning (`detector.cpu_fallback_on_oom`).
+
+### Model weights
+
+Trained weights are not in Git. Put them in `weights/` — default `weights/roadscan_yolo11s.pt` (`config/settings.yaml → detector.weights`). See [`weights/README.md`](weights/README.md). Check any file with:
+
+```bash
+python -m roadscan check-model weights/roadscan_yolo11s.pt
+```
+
+---
+
+## Dataset acquisition
+
+**RDD2022** (Arya et al., 2024; CC BY-SA 4.0): 47,420 road images from Japan, India, the Czech Republic, Norway, the United States and China with over 55,000 labelled damage instances; Pascal VOC boxes. The official test split has **no public labels**, so RoadScan never uses it for training or evaluation.
+
+Official sources (from [github.com/sekilab/RoadDamageDetector](https://github.com/sekilab/RoadDamageDetector)):
+
+- Full dataset: [FigShare](https://figshare.com/articles/dataset/RDD2022_-_The_multi-national_Road_Damage_Dataset_released_through_CRDDC_2022/21431547) or `RDD2022.zip` on the CRDDC S3 bucket.
+- Per country (train + test): `https://bigdatacup.s3.ap-northeast-1.amazonaws.com/2022/CRDDC2022/RDD2022/Country_Specific_Data_CRDDC2022/RDD2022_<Country>.zip` with `<Country>` = `Japan` (1.0 GB), `India` (0.5 GB), `Czech` (0.25 GB), `Norway` (9.9 GB), `United_States` (0.4 GB), `China_MotorBike` (0.18 GB), `China_Drone` (0.15 GB, train only).
+
+Nothing is downloaded automatically. Download what you need (start without Norway):
+
+```bash
+mkdir -p data/raw/zips data/raw/RDD2022
+for C in Japan India Czech United_States; do
+  wget -c -O data/raw/zips/RDD2022_$C.zip \
+    https://bigdatacup.s3.ap-northeast-1.amazonaws.com/2022/CRDDC2022/RDD2022/Country_Specific_Data_CRDDC2022/RDD2022_$C.zip
+  unzip -q -n data/raw/zips/RDD2022_$C.zip -d data/raw/RDD2022
+done
+```
+
+---
+
+## Dataset preparation
+
+```bash
+# 1. Look at the real structure first (counts per country, zips not yet extracted, test split, mismatches)
+python training/prepare_dataset.py inspect --rdd-root data/raw/RDD2022
+
+# 2. Convert Pascal VOC -> YOLO, keep D00/D10/D20/D40, validate, split 85/15 per country, statistics
+python training/prepare_dataset.py convert --rdd-root data/raw/RDD2022 --out data/processed/rdd2022_yolo
+
+# optional: quick experiment on 20% of Japan + India
+python training/prepare_dataset.py convert --rdd-root data/raw/RDD2022 --out data/processed/rdd_ji_20 \
+    --countries Japan India --subset 0.2
+```
+
+Outputs in `data/processed/rdd2022_yolo/`: `images/` and `labels/` (`train`, `val`), `rdd2022.yaml`, `dataset_report.md/.json` (instances per class and split, images per country, labels that were skipped such as D43/D44/D50/Repair, clipped boxes, and every problem found: missing images, corrupted images, broken XML, zero-area boxes, XML size mismatches), `class_distribution.png`, and `samples_train.jpg` (labelled samples to check by eye).
+
+---
+
+## Annotation instructions (local Islamabad set)
+
+1. **Record** 20–30 minutes of forward-facing dashcam video (phone on the windscreen, landscape, ≥ 1080p, 30 fps) on several distinct routes. Record a GPS log at the same time (e.g. a "GPS Logger" app exporting GPX/CSV). Name each drive by route: `f7.mp4`, `blue_area.mp4`, …
+2. **Extract frames** (about 300–500 in total), skipping blurred ones:
+   ```bash
+   python training/prepare_local.py extract --video data/local_islamabad/videos/f7.mp4 --route f7 --every 3
+   ```
+   Frames are named `<route>__<milliseconds>.jpg`; this name carries the route through annotation.
+3. **Annotate** in CVAT or Roboflow with exactly these labels: `D00`, `D10`, `D20`, `D40`. Draw a tight box around each visible defect. Leave frames without damage unannotated (they become negatives). Export **YOLO** format to `data/local_islamabad/export/images` and `.../labels`.
+4. **Validate** the export: `python training/prepare_local.py validate --images data/local_islamabad/export/images --labels data/local_islamabad/export/labels`
+5. **Split by route** (no leakage of near-identical neighbouring frames):
+   ```bash
+   python training/prepare_local.py split --images data/local_islamabad/export/images \
+       --labels data/local_islamabad/export/labels --out data/local_islamabad/yolo --test-routes g9 blue_area
+   ```
+   About 30% of frames (whole routes) go to `test`. One training route becomes `val` for checkpoint selection, so the test routes are never used for training or model selection.
+6. **Augment** the training split only: `python training/augment_local.py --data-dir data/local_islamabad/yolo --copies 2`
+
+---
+
+## Model training
+
+COCO pretraining provides general visual features but **no** road-damage classes. Training replaces the detection head with D00/D10/D20/D40 and learns it on RDD2022 (transfer learning). COCO weights are downloaded once to `weights/pretrained/`.
+
+```bash
+python training/train_yolo.py --model yolo11n.pt --data data/processed/rdd2022_yolo/rdd2022.yaml \
+    --epochs 100 --batch -1 --patience 20 --name rdd_y11n --copy-to weights/roadscan_yolo11n.pt
+python training/train_yolo.py --model yolo11s.pt --data data/processed/rdd2022_yolo/rdd2022.yaml \
+    --epochs 100 --batch -1 --patience 20 --name rdd_y11s --copy-to weights/roadscan_yolo11s.pt
+
+# resume after a Colab disconnect
+python training/train_yolo.py --resume runs/train/rdd_y11s/weights/last.pt
+```
+
+- Image size 640, transfer learning, Ultralytics augmentation (mosaic, HSV, flips), early stopping (`--patience`), checkpoints (`best.pt`, `last.pt`, `--save-period N`).
+- `--batch -1` chooses the largest batch that fits GPU memory. On an out-of-memory error the script tells you to lower `--batch` or `--imgsz`.
+- Each run folder `runs/train/<name>/` contains `args.yaml` (training configuration), `results.csv` + `results.png` (metrics per epoch), `confusion_matrix*.png`, `BoxPR_curve.png`, `BoxF1_curve.png`, … and `training_summary.json` (best-epoch validation metrics, paths).
+
+---
+
+## Domain adaptation
+
+```bash
+# (a) RDD2022-only model on unseen Islamabad test routes  -> the domain gap
+python training/evaluate.py --weights weights/roadscan_yolo11s.pt \
+    --data data/local_islamabad/yolo/local_test.yaml --split test --name y11s_rdd_on_local
+# (b) fine-tune on the local training routes
+python training/train_yolo.py --model weights/roadscan_yolo11s.pt --data data/local_islamabad/yolo/local_finetune.yaml \
+    --epochs 60 --lr0 0.002 --freeze 10 --name local_ft_y11s --copy-to weights/roadscan_yolo11s_local.pt
+# (c) same test routes after fine-tuning
+python training/evaluate.py --weights weights/roadscan_yolo11s_local.pt \
+    --data data/local_islamabad/yolo/local_test.yaml --split test --name y11s_local_ft
+# (d) report
+python training/domain_gap.py --before runs/eval/y11s_rdd_on_local_test.json \
+    --after runs/eval/y11s_local_ft_test.json --out runs/eval/domain_gap
+```
+
+`domain_gap.py` refuses to compare evaluations made on different data.
+
+---
+
+## Faster R-CNN baseline
+
+COCO-pretrained Faster R-CNN (MobileNetV3-FPN by default, or `--backbone resnet50`) with a new 5-output head (4 classes + background), trained on a subset of RDD2022 and evaluated with **the same metric code and the same split** as YOLO11:
+
+```bash
+python training/train_faster_rcnn.py --data data/processed/rdd2022_yolo/rdd2022.yaml --subset 3000 --epochs 12 --name frcnn_mbv3
+python training/evaluate.py --type frcnn --weights runs/frcnn/frcnn_mbv3/best.pt \
+    --data data/processed/rdd2022_yolo/rdd2022.yaml --split val --name frcnn_mbv3
+python training/evaluate.py --weights runs/train/rdd_y11n/weights/best.pt --data data/processed/rdd2022_yolo/rdd2022.yaml --split val --name rdd_y11n
+python training/evaluate.py --weights runs/train/rdd_y11s/weights/best.pt --data data/processed/rdd2022_yolo/rdd2022.yaml --split val --name rdd_y11s
+python training/compare_models.py runs/eval/rdd_y11n_val.json runs/eval/rdd_y11s_val.json runs/eval/frcnn_mbv3_val.json \
+    --out runs/eval/model_comparison
+```
+
+The comparison table lists precision, recall, F1, mAP@0.5, mAP@0.5:0.95, per-class AP, FPS (with the device), model size and parameter count, plus a chart.
+
+---
+
+## Video inference
+
+```bash
+python -m roadscan analyze path/to/drive.mp4 --gps path/to/drive_gps.csv
+# options: --weights --conf --device cpu|0 --stride N --video-start 2026-12-03T10:15:00+05:00 --time-offset 2.5
+```
+
+Outputs, named `<video>_<timestamp>` (the *run ID*):
+
+| File | Content |
+|---|---|
+| `outputs/videos/<run>_annotated.mp4` | boxes with track ID, class, confidence, severity; grey dashed unconfirmed tracks; HUD; legend; ROI line |
+| `outputs/reports/<run>_defects.csv` | **one row per confirmed defect** (columns below) |
+| `outputs/reports/<run>_tracks.csv` | every track incl. unconfirmed ones (audit trail of the counting rule) |
+| `outputs/reports/<run>_summary.json` / `.md` | totals, class and severity distributions, GPS coverage, unmeasured count, processing time, FPS, model, calibration, GPS sync, warnings, config snapshot |
+| `outputs/reports/<run>_crops/` | the image region each defect's severity was measured on |
+| `outputs/maps/<run>_map.html` | Folium map (only when defects have GPS positions) |
+
+**CSV columns:** `defect_id, track_id, damage_class, damage_class_name, confidence (mean), max_confidence, class_consistency, severity, severity_measurement_status, severity_reason, normalized_size, normalized_size_metric, estimated_length, estimated_width, estimated_area, crack_width` (all in lane widths) `, estimated_length_m, estimated_width_m, crack_width_m` (only if the real lane width was calibrated) `, distance_ahead_lw, first_seen_timestamp, last_seen_timestamp, representative_timestamp, representative_frame, representative_latitude, representative_longitude, gps_status, gps_sync_method, gps_time_gap_s, total_track_frames, first_frame, last_frame, confirmed_at_frame, box_x1..box_y2`. Unavailable values are empty.
+
+**Counting rule.** A ByteTrack track becomes a defect (and gets its `defect_id`) the moment it has been seen in `tracking.min_track_frames` (= 5) processed frames. That is the only place a defect is counted, so it is counted exactly once. Tracks that never reach five frames (shadows, lane paint, tar seams, flicker) are drawn grey and dashed, listed in `tracks.csv`, and never counted. The class of a defect is the confidence-weighted majority over its history, and its consistency is reported.
+
+**Robustness.** Unsupported formats, corrupted videos and missing files give clear errors. Unreadable frames are skipped and counted. If processing is interrupted (Ctrl+C, or the app stopping), the frames processed so far are still written out with `status: interrupted`.
+
+---
+
+## GPS preparation
+
+Record a GPS log alongside the video (GPX or CSV; formats in [`data/README.md`](data/README.md)). RoadScan aligns times in this order:
+
+1. **Relative log**: the CSV has `elapsed_s` measured from the video start.
+2. **Manual start time**: `--video-start` (or the app's field) gives the wall-clock time of the first frame.
+3. **Video creation time** from the file's metadata (via ffprobe).
+
+`geotag.time_offset_s` corrects clock differences (some phones stamp the file with the time recording *stopped*: use a negative offset equal to the video length).
+
+Each defect is located at its **representative frame** — where its box was largest, i.e. where the car was closest to it — by linear interpolation between the two surrounding fixes. Fixes implying impossible speeds (`max_speed_kmh`) are dropped as drift, as are fixes with poor reported accuracy. If no position can be determined, the defect stays in the report with `gps_status` = `no_gps_log`, `outside_log_range`, `gap_too_large` or `no_time_reference`. Coordinates are never invented.
+
+---
+
+## Camera calibration
+
+Severity is measured relative to the lane width in a bird's-eye view (BEV), so each dashcam mounting needs a one-time calibration:
+
+```bash
+# interactive: click 4 points on your lane edges (bottom-left, bottom-right, top-right, top-left), Enter
+python training/calibrate.py --video drive.mp4 --time 12 --quad-length-m 12 --lane-width-m 3.5
+
+# without a display (e.g. Colab): give the points
+python training/calibrate.py --image frame.jpg --points 410,700 870,700 690,455 590,455 --quad-length-lw 3.4
+```
+
+Pick a straight, flat stretch. The quad length can be given in **lane widths** (no metric assumption), or in metres together with the measured lane width. The calibration is saved to `config/calibration.yaml` and reused for every video from the same mounting, together with `config/calibration_preview.jpg` (the marked lane and its bird's-eye view; lane edges should look straight and parallel). Videos at a different resolution with the same aspect ratio are rescaled automatically. A different aspect ratio needs a new calibration.
+
+Without calibration, defects are still detected, counted and geotagged, but **severity is NOT MEASURED** with the reason recorded.
+
+---
+
+## Severity assessment
+
+![Severity measurement](docs/figures/fig4_severity.png)
+
+1. The defect's **largest box** (closest observation) is mapped through the homography onto the road plane, in lane-width units.
+2. **Cracks** (D00/D10/D20): inside the box, adaptive thresholding isolates dark pixels; morphological opening and closing clean them; only components that span a large part of the box are kept (texture and specks are rejected); `skeletonize` gives the crack's centre line. Crack **length** = extent of the skeleton on the road plane. **Mean width** = crack area / skeleton length, converted across the crack direction. Width is only used where one image pixel is small enough, at that distance, to resolve it.
+3. **Alligator cracks** use the damaged area (lane width²). **Potholes** use their width (lane widths) and are **never below MEDIUM**.
+4. Thresholds from `config/severity.yaml` map each measure to LOW / MEDIUM / HIGH:
+
+| Class | Measure | LOW → MEDIUM | MEDIUM → HIGH |
+|---|---|---:|---:|
+| D00, D10 | crack length / lane width | 0.5 | 1.0 |
+| D00, D10, D20 | mean crack width / lane width | 0.005 | 0.012 |
+| D20 | area / lane width² | 0.15 | 0.40 |
+| D40 | width / lane width (min. MEDIUM) | 0.10 | 0.25 |
+
+These values are **experimental starting points**, not validated engineering thresholds and not a pavement condition index. Tune them by comparing RoadScan's grades with human grades (`training/evaluate_video.py`). **NOT MEASURED** is reported, with the reason, when: there is no calibration, the box is too small, it reaches above the horizon, it is too far beyond the calibrated area, or severity is disabled. A grade is never invented.
+
+---
+
+## Streamlit app
+
+```bash
+streamlit run app.py
+```
+
+| Page | What it does |
+|---|---|
+| **Dashboard** | project introduction, system status (GPU, libraries, ffmpeg), every model found and whether it is usable, calibration status, dataset statistics, evaluation results, latest run |
+| **Video Analysis** | upload video + GPS log (+ optional calibration file), pick a trained model, set confidence / frame sampling / confirmation frames / device / preprocessing / GPS sync; live progress; clear errors; original-vs-preprocessed preview |
+| **Detection Results** | annotated video, unique-defect count, unconfirmed tracks, FPS, processing time, class and severity charts, defect table, track audit |
+| **Severity Analysis** | calibration used, thresholds, per-defect measurements, reasons for NOT MEASURED, the crop each defect was measured on |
+| **Interactive Map** | Folium map with severity layers and legend, filters by severity and class, popups (ID, class, severity, GPS, confidence, measurements) |
+| **Reports** | download CSVs, summary, annotated video, map and log; model evaluation results and comparison/domain-gap reports from `runs/eval/` |
+
+Without trained weights, Video Analysis shows **"Model not trained / not found"** and does not process anything. Previous runs stay selectable in the sidebar. The map loads Leaflet and OpenStreetMap tiles from the internet, so it needs a connection.
+
+---
+
+## Evaluation methodology
+
+**Detection** (`training/evaluate.py`, shared by all models): predictions at confidence ≥ 0.001 are matched greedily (by score) to unmatched ground-truth boxes of the same class with IoU ≥ threshold.
+- **AP** per class = area under the all-point-interpolated precision-recall curve. **mAP@0.5** and **mAP@0.5:0.95** (mean over IoU 0.50 … 0.95). Classes absent from the evaluation set are reported as `null` and excluded from the mean.
+- **Precision / Recall / F1** at a fixed confidence (default 0.25) and IoU 0.5, pooled over classes (the F1 used by the CRDDC benchmark); also per class. The F1-maximising threshold is reported separately, never silently substituted.
+- **Speed**: mean end-to-end predict time per image after 5 warm-up images (FPS, with the device name); model size; parameters; peak GPU memory.
+- Evaluate on `val` (RDD2022 hold-out) or `test` (local routes). Evaluating on `train` prints a warning — it is not test performance.
+
+**Tracking and counting** (`training/evaluate_video.py`): while watching a video, write a reference CSV with one row per real defect (`ref_id, damage_class, timestamp_s, severity`). Pipeline defects are matched to reference defects of the same class within their seen-interval ± tolerance. Reported: pipeline vs manual count, **count accuracy** = 1 − |N_pipeline − N_ref| / N_ref (and whether within ±15%), **duplicates** (extra pipeline defects for an already matched real one), **missed** defects, false positives, per class.
+
+**Severity**: on matched pairs with a human grade — **agreement %** (target ≥ 70%), within-one-grade %, quadratic-weighted Cohen's kappa, 3×3 confusion matrix, per-class agreement. Pairs where RoadScan said NOT MEASURED are counted separately and never as agreement.
+
+**Performance**: the summary of every run records processing time, average pipeline FPS, detector-only FPS and peak GPU memory.
+
+---
+
+## Configuration
+
+All parameters live in `config/` (defaults in `roadscan/config.py`; unknown keys are errors):
+
+| File / key | Meaning |
+|---|---|
+| `settings.yaml → preprocess` | `max_width`, CLAHE (`clahe`, `clahe_clip_limit`, `clahe_tile_grid`), bilateral (`bilateral`, `bilateral_diameter`, sigmas), `enhance_for_detection`, `horizon_frac`, `crop_to_roi` |
+| `→ detector` | `weights`, `conf`, `iou`, `imgsz`, `device`, `half`, `tracker` (ByteTrack), `class_map` (explicit only), `cpu_fallback_on_oom` |
+| `→ tracking` | `min_track_frames` (5), `frame_stride`, `max_missed_frames`, `iou_match_threshold`, `class_consistency_warn` |
+| `→ geotag` | `time_offset_s`, `max_gap_s`, `max_speed_kmh`, `max_accuracy_m` |
+| `→ output` | `outputs_dir`, `write_video`, `browser_friendly_video`, `draw_hud`, `draw_unconfirmed`, `save_tracks_csv` |
+| `severity.yaml` | thresholds above, `min_box_*_px`, `max_measure_distance_lw`, crack extraction parameters |
+| `calibration.yaml` | `image_size`, `src_points`, `quad_length_lw`, `lane_width_m`, `horizon_y` |
+
+The environment variable `ROADSCAN_OUTPUTS_DIR` overrides `output.outputs_dir`.
+
+---
+
+## Testing
+
+```bash
+pytest            # 66 tests, about 25 s on a laptop CPU
+```
+
+Covered: VOC→YOLO conversion and annotation validation (clipping, zero-area boxes, unknown classes, broken XML, corrupted/missing images); route-wise splitting without leakage; model loading, refusal of COCO-class weights and missing weights; the real Ultralytics + ByteTrack path; video reading (metadata, sampling, corrupted and unsupported files); preprocessing; track IDs, five-frame confirmation and once-only counting; severity grading and every NOT MEASURED reason; calibration math, save/load and rescaling; GPS parsing (CSV/GPX), drift and accuracy filters, interpolation and gaps; CSV and summary generation; map generation; interrupted runs; detection metrics; counting/severity evaluation; and Streamlit start-up plus every page.
+
+The tests use small **synthetic** inputs (generated road images and videos, a synthetic GPS track) and a test-only blob detector, so they are fast and deterministic. These generators live in `tests/synthetic.py` and are never used by the application.
+
+---
+
+## Limitations
+
+- **No trained weights are included yet**; detection quality depends entirely on the team's training runs.
+- Thin, low-contrast cracks are easily confused with shadows, lane paint and tar seams. Potholes look different when wet, shaded or distant.
+- RDD2022 has **no Pakistani roads**: a domain gap is expected, and the local set is small.
+- Class imbalance: far fewer potholes than cracks in RDD2022.
+- Severity relies on a **flat-road** calibration per mounting and on box size / crack pixels; it is a heuristic, not an engineering measurement. Bumpy roads, slopes and camera movement distort the bird's-eye view.
+- Phone GPS can drift by several metres; positions are interpolated at 1 Hz-ish fix rates.
+- ByteTrack can split one defect into two tracks after a long occlusion (counted twice) or merge neighbouring defects; the counting evaluation measures this.
+- The app processes one video at a time on the local machine.
+
+## Future improvements
+
+- Segment Anything (SAM) masks prompted by YOLO boxes for pixel-accurate damage area (stretch goal).
+- ONNX export (`training/export_onnx.py`) for faster CPU inference (stretch goal).
+- Automatic horizon / lane detection to replace manual calibration.
+- Multi-drive map merging (de-duplicate the same pothole seen on different days).
+
+---
+
+## References
+
+1. J. Redmon, S. Divvala, R. Girshick, A. Farhadi, "You Only Look Once: Unified, Real-Time Object Detection," CVPR 2016.
+2. D. Arya, H. Maeda, S. K. Ghosh, D. Toshniwal, Y. Sekimoto, "RDD2022: A multi-national image dataset for automatic road damage detection," *Geoscience Data Journal*, 11(4), 846–862, 2024. doi:10.1002/gdj3.260
+3. Y. Zhang et al., "ByteTrack: Multi-Object Tracking by Associating Every Detection Box," ECCV 2022.
+4. H. Maeda et al., "Road Damage Detection and Classification Using Deep Neural Networks with Smartphone Images," *Computer-Aided Civil and Infrastructure Engineering*, 33(12), 2018.
+5. S. Ren, K. He, R. Girshick, J. Sun, "Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks," NeurIPS 2015.
+6. T.-Y. Lin et al., "Microsoft COCO: Common Objects in Context," ECCV 2014.
+7. Ultralytics, YOLO11 documentation, https://docs.ultralytics.com/models/yolo11
+8. A. Buslaev et al., "Albumentations: Fast and Flexible Image Augmentations," *Information*, 11(2), 2020.
+9. G. Bradski, "The OpenCV Library," *Dr. Dobb's Journal*, 2000.
+
+## License
+
+[AGPL-3.0](LICENSE), as required by Ultralytics YOLO, which this project builds on. RDD2022 is licensed CC BY-SA 4.0 by its authors.

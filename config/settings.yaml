@@ -1,0 +1,48 @@
+# RoadScan settings. Every value has a default in roadscan/config.py,
+# so you only need to change what you want to change.
+
+preprocess:
+  max_width: 1280            # downscale wider frames before processing (null = native size)
+  clahe: true                # local contrast enhancement (glare, shade)
+  clahe_clip_limit: 2.0
+  clahe_tile_grid: 8
+  bilateral: true            # edge-preserving noise reduction; small kernel keeps thin cracks
+  bilateral_diameter: 5
+  bilateral_sigma_color: 30
+  bilateral_sigma_space: 30
+  enhance_for_detection: true
+  horizon_frac: 0.45         # road ROI top if calibration.yaml has no horizon_y
+  crop_to_roi: true          # detect only below the horizon
+
+detector:
+  weights: weights/roadscan_yolo11s.pt   # produced by training/train_yolo.py
+  conf: 0.25
+  iou: 0.5
+  imgsz: 640
+  device: null               # null = auto (GPU if available) | "cpu" | "0"
+  half: false                # FP16 inference (GPU only)
+  tracker: bytetrack.yaml    # ByteTrack via Ultralytics
+  class_map: {}              # only for models whose class names are not D00/D10/D20/D40
+  cpu_fallback_on_oom: true
+
+tracking:
+  min_track_frames: 5        # five-frame confirmation rule
+  frame_stride: 1            # process every Nth frame
+  max_missed_frames: 30
+  iou_match_threshold: 0.3   # fallback association when a detector gives no track IDs
+  class_consistency_warn: 0.6
+
+geotag:
+  time_offset_s: 0.0         # add to video time before the GPS lookup
+  max_gap_s: 10.0            # no position if surrounding GPS fixes are further apart
+  max_speed_kmh: 160         # drop fixes that imply impossible jumps (GPS drift)
+  max_accuracy_m: 50         # drop fixes with worse reported accuracy (if the log has it)
+
+output:
+  outputs_dir: outputs
+  write_video: true
+  video_fourcc: mp4v
+  browser_friendly_video: true   # re-encode to H.264 with ffmpeg for browser playback
+  draw_hud: true
+  draw_unconfirmed: true
+  save_tracks_csv: true

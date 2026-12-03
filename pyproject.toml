@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "roadscan"
+version = "0.1.0"
+description = "Road damage detection, once-only counting and severity assessment from dashcam video (YOLO11 + ByteTrack)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "AGPL-3.0-only" }
+authors = [
+  { name = "Qasim Mustafa" },
+  { name = "Mustafa Waheed" },
+  { name = "Abdullah Khan" },
+]
+dependencies = [
+  "torch>=2.2", "torchvision>=0.17", "ultralytics>=8.3.0", "lap>=0.5.12",
+  "opencv-python>=4.9", "numpy>=1.26", "scikit-image>=0.22", "albumentations>=1.4",
+  "pandas>=2.1", "PyYAML>=6.0", "matplotlib>=3.8", "imageio-ffmpeg>=0.4.9",
+  "streamlit>=1.46", "folium>=0.15", "streamlit-folium>=0.20",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+roadscan = "roadscan.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["roadscan*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]

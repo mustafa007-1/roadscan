@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Model weights (too large for Git - see weights/README.md)
+*.pt
+*.pth
+*.onnx
+weights/pretrained/
+
+# Datasets (download / create locally - see data/README.md)
+data/raw/*
+data/processed/*
+data/annotations/*
+data/local_islamabad/*
+data/uploads/
+!data/**/.gitkeep
+!data/README.md
+!data/annotations/reference_template.csv
+!data/local_islamabad/gps_log_template.csv
+
+# Training / evaluation runs (Ultralytics writes here)
+runs/
+
+# Generated outputs
+outputs/videos/*
+outputs/reports/*
+outputs/maps/*
+!outputs/**/.gitkeep
+
+# Calibration previews
+config/*_preview.jpg
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

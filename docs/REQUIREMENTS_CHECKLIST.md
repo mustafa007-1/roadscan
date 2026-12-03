@@ -1,0 +1,78 @@
+# RoadScan requirements checklist
+
+Status legend: ✅ implemented and tested · 🔧 implemented, needs the team's data/GPU to run for real · ⏳ team action
+
+Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorch 2.15, Streamlit 1.68 — `pytest`: 66 passed.
+
+## Dataset (spec §5)
+| Requirement | Status | Where |
+|---|---|---|
+| Download instructions (official links) | ✅ | README "Dataset acquisition", Colab notebook §2 |
+| Inspect real structure before processing | ✅ | `prepare_dataset.py inspect` |
+| Pascal VOC → YOLO, four classes kept, others counted and skipped | ✅ | `roadscan/datasets/voc.py`, `rdd2022.py` |
+| Validate boxes; report missing / invalid / corrupted annotations and images | ✅ | `dataset_report.md/.json` |
+| Statistics report + charts + labelled sample grid | ✅ | `dataset_report.*`, `class_distribution.png`, `samples_train.jpg` |
+| ~15% validation hold-out (official test has no labels) | ✅ | stratified per country, seeded |
+| Local workflow: frame extraction, CVAT/Roboflow YOLO export, validation, route-wise 70/30 split, no leakage | ✅ | `roadscan/datasets/local.py`, `prepare_local.py` |
+| Record and annotate the Islamabad set | ⏳ | team |
+
+## Models (§6, §7)
+| Requirement | Status | Where |
+|---|---|---|
+| YOLO11n and YOLO11s training from COCO weights (downloaded once), imgsz 640, configurable batch/epochs, augmentation, early stopping, checkpoints, resume, OOM advice, CPU guard | ✅ (smoke-trained on synthetic data) / 🔧 real training | `training/train_yolo.py` |
+| Saved: best/last, args, metrics CSV, confusion matrix, PR curves, plots, summary JSON | ✅ | Ultralytics run folder + `training_summary.json` |
+| Compare n vs s: P, R, F1, mAP50, mAP50-95, speed, size | ✅ / 🔧 | `evaluate.py`, `compare_models.py` |
+| Domain gap: RDD2022 model vs fine-tuned model on the same unseen local routes | ✅ / 🔧 | `domain_gap.py` (refuses mismatched data) |
+| Faster R-CNN baseline (pretrained backbone, new 4+1 head, subset, same evaluation) | ✅ / 🔧 | `roadscan/models/faster_rcnn.py`, `train_faster_rcnn.py` |
+| Weights kept out of Git | ✅ | `.gitignore`, `weights/README.md` |
+| Train on RDD2022 with a GPU | ⏳ | Colab notebook |
+
+## Inference (§8–§10)
+| Requirement | Status |
+|---|---|
+| Video metadata (fps, resolution, duration, codec, creation time), frame sampling, resizing, timestamps, corrupted-frame skipping, unsupported-format errors | ✅ `pipeline/video_reader.py` |
+| Configurable CLAHE + bilateral (small kernel), road ROI below horizon, original-vs-processed comparison | ✅ `pipeline/preprocessing.py`, app preview |
+| Detection objects with frame, timestamp, class id/name, confidence, box; conf/IoU thresholds; ROI filtering; GPU/CPU | ✅ `models/detector.py`, `pipeline/detection_pipeline.py` |
+| Clear "model not trained/not found"; never substitutes COCO/random detections | ✅ tested |
+| ByteTrack via Ultralytics; persistent IDs; class consistency; history; first/last seen; largest box; occlusion | ✅ `models/tracker.py` |
+| Five-frame confirmation; grey dashed unconfirmed; each confirmed track counted exactly once | ✅ tested |
+| Stats: total detections, active tracks, confirmed, unconfirmed, unique by class | ✅ |
+
+## Severity (§11)
+| Requirement | Status |
+|---|---|
+| Homography BEV from 4 points, saved/reused calibration, visualised | ✅ `pipeline/calibration.py`, `training/calibrate.py` |
+| Lane-width reference; no pixel-to-cm assumption | ✅ all measures in lane widths; metres only if lane width given |
+| Adaptive threshold, morphology, skeletonisation, length and mean width | ✅ `models/severity.py` |
+| Pothole size in BEV, minimum MEDIUM | ✅ |
+| Configurable, documented experimental thresholds | ✅ `config/severity.yaml` |
+| NOT MEASURED with reason; never an invented grade | ✅ tested |
+| Colour scheme green / orange / red / grey dashed | ✅ |
+| Calibrate the team's dashcam | ⏳ |
+
+## GPS (§12)
+| Requirement | Status |
+|---|---|
+| CSV/GPX parsing, video timestamps, configurable offset, interpolation, missing data, drift + accuracy filtering, sync method and status recorded, representative (closest) observation, never invented | ✅ `models/gps.py`, `pipeline/geotagging.py` |
+
+## Outputs, map, app (§13–§15)
+| Requirement | Status |
+|---|---|
+| Annotated video (class, confidence, track ID, severity, unconfirmed, running stats) + HUD | ✅ |
+| CSV one row per defect with the suggested columns | ✅ |
+| Summary (totals, classes, severity, GPS coverage, unmeasured, time, FPS) | ✅ |
+| Folium map: severity markers, popups, legend, layers, filters, missing GPS handled | ✅ (needs internet for Leaflet/OSM tiles) |
+| Six Streamlit pages, session state, caching, uploads/downloads, progress, error display, no dead buttons | ✅ tested headless + in Chromium |
+
+## Evaluation (§17)
+| Requirement | Status |
+|---|---|
+| Detection P/R/F1/mAP50/mAP50-95/per class | ✅ `evaluation/detection_metrics.py` |
+| Counting: manual reference, count accuracy, duplicates, missed | ✅ `evaluation/video_evaluation.py` |
+| Severity: agreement, confusion matrix, per class, kappa | ✅ |
+| Performance: FPS, time, model size, GPU memory | ✅ |
+| Real measurements | ⏳ after training (none are fabricated) |
+
+## Stretch goals
+| SAM masks | not started |
+| ONNX export | ✅ `training/export_onnx.py` (untested here: needs trained weights) |

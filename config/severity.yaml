@@ -1,0 +1,42 @@
+# EXPERIMENTAL HEURISTIC SEVERITY THRESHOLDS
+#
+# These are NOT validated engineering thresholds and NOT a pavement condition index.
+# They are starting values to be tuned by comparing RoadScan grades with
+# human-assigned grades (see training/evaluate_video.py). Every measurement is
+# normalised by the calibrated lane width (lw), so no pixel is assumed to equal
+# a fixed number of centimetres.
+#
+# Each pair is [LOW -> MEDIUM boundary, MEDIUM -> HIGH boundary].
+
+severity:
+  enabled: true
+
+  # Defects smaller than this in the image, or further than max_measure_distance_lw
+  # lane widths beyond the calibration area, are reported as NOT MEASURED.
+  min_box_height_px: 12
+  min_box_width_px: 12
+  max_measure_distance_lw: 8.0
+
+  # D00 longitudinal / D10 transverse cracks: crack length / lane width
+  linear_length_ratio: [0.5, 1.0]
+
+  # D00 / D10 / D20 cracks: mean crack width / lane width (from skeletonisation).
+  # Only used when the image resolution at that distance can resolve the width.
+  use_crack_width: true
+  crack_width_ratio: [0.005, 0.012]
+
+  # D20 alligator cracks: damaged area / lane width^2
+  alligator_area_ratio: [0.15, 0.40]
+
+  # D40 potholes: pothole width / lane width. Potholes are never graded below MEDIUM.
+  pothole_width_ratio: [0.10, 0.25]
+  pothole_min_grade: MEDIUM
+
+  # Crack-pixel extraction inside each defect box
+  adaptive_block_size: 31    # odd number
+  adaptive_c: 7
+  min_component_px: 15
+  component_min_extent: 0.2  # a crack component must span >= 20% of the box's longer side
+  crack_min_extent: 0.5      # the longest must span >= 50%, else box extent is used instead
+  max_crack_fraction: 0.45   # above this the mask is texture noise, not a crack
+  crop_padding_px: 4

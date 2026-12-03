@@ -1,0 +1,28 @@
+# RoadScan - Python 3.11 (3.10+ works)
+# GPU: install the CUDA build of PyTorch first if pip picks a CPU build, see README "GPU configuration".
+
+# Deep learning
+torch>=2.2
+torchvision>=0.17
+ultralytics>=8.3.0          # YOLO11 + ByteTrack (YOLO11 was introduced in 8.3.0)
+lap>=0.5.12                 # linear assignment used by Ultralytics' ByteTrack
+
+# Computer vision
+opencv-python>=4.9
+numpy>=1.26
+scikit-image>=0.22
+albumentations>=1.4
+
+# Data, reports and visualisation
+pandas>=2.1
+PyYAML>=6.0
+matplotlib>=3.8
+imageio-ffmpeg>=0.4.9       # bundled ffmpeg for browser-playable (H.264) output videos
+
+# Application
+streamlit>=1.46
+folium>=0.15
+streamlit-folium>=0.20
+
+# Tests
+pytest>=8.0
