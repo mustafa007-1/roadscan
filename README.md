@@ -27,7 +27,7 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 | Part | State |
 |---|---|
 | Code for every stage (data → training → inference → severity → GPS → reports → map → app) | ✅ implemented |
-| Automated tests (66 unit + integration tests, incl. all 6 app pages and the real Ultralytics/ByteTrack path) | ✅ passing (`pytest`) |
+| Automated tests (71 unit + integration tests, incl. all 6 app pages and the real Ultralytics/ByteTrack path) | ✅ passing (`pytest`) |
 | End-to-end run of the full pipeline through YOLO11 + ByteTrack | ✅ verified on a **synthetic** test video (counted 3 of 3 potholes once each, short-lived tracks rejected) |
 | **Trained RDD2022 weights** | ⏳ **not trained yet** — needs a GPU; run the [Colab notebook](training/notebooks/RoadScan_Colab_Training.ipynb) |
 | Detection / counting / severity **metrics on real data** | ⏳ none yet — they will come from your own training and evaluation runs |
@@ -120,7 +120,7 @@ roadscan/                         (repository root)
 │   ├── evaluation/               detection_metrics.py, video_evaluation.py
 │   ├── utils/                    logging.py, validation.py, file_manager.py, helpers.py
 │   ├── classes.py · config.py · errors.py · app_support.py · __main__.py (CLI)
-├── training/                     prepare_dataset.py, convert_annotations.py, prepare_local.py, augment_local.py,
+├── training/                     download_rdd2022.py, prepare_dataset.py, convert_annotations.py, prepare_local.py, augment_local.py,
 │                                 train_yolo.py, train_faster_rcnn.py, evaluate.py, compare_models.py,
 │                                 domain_gap.py, evaluate_video.py, calibrate.py, export_onnx.py,
 │                                 notebooks/RoadScan_Colab_Training.ipynb
@@ -170,21 +170,17 @@ python -m roadscan check-model weights/roadscan_yolo11s.pt
 
 **RDD2022** (Arya et al., 2024; CC BY-SA 4.0): 47,420 road images from Japan, India, the Czech Republic, Norway, the United States and China with over 55,000 labelled damage instances; Pascal VOC boxes. The official test split has **no public labels**, so RoadScan never uses it for training or evaluation.
 
-Official sources (from [github.com/sekilab/RoadDamageDetector](https://github.com/sekilab/RoadDamageDetector)):
+**Use FigShare.** The per-country Amazon S3 links listed in the [sekilab README](https://github.com/sekilab/RoadDamageDetector) no longer serve files (checked December 2026): `wget` saves an error page, and `unzip` then fails with *"End-of-central-directory signature not found"*. The dataset authors also publish RDD2022 on [FigShare (article 21431547)](https://figshare.com/articles/dataset/RDD2022_-_The_multi-national_Road_Damage_Dataset_released_through_CRDDC_2022/21431547) as a single archive, `RDD2022_released_through_CRDDC2022.zip` (13.3 GB, MD5 `b62bd51d2ffcfaa76c60f234f0cc2bb3`).
 
-- Full dataset: [FigShare](https://figshare.com/articles/dataset/RDD2022_-_The_multi-national_Road_Damage_Dataset_released_through_CRDDC_2022/21431547) or `RDD2022.zip` on the CRDDC S3 bucket.
-- Per country (train + test): `https://bigdatacup.s3.ap-northeast-1.amazonaws.com/2022/CRDDC2022/RDD2022/Country_Specific_Data_CRDDC2022/RDD2022_<Country>.zip` with `<Country>` = `Japan` (1.0 GB), `India` (0.5 GB), `Czech` (0.25 GB), `Norway` (9.9 GB), `United_States` (0.4 GB), `China_MotorBike` (0.18 GB), `China_Drone` (0.15 GB, train only).
-
-Nothing is downloaded automatically. Download what you need (start without Norway):
+Nothing is downloaded automatically. When you are ready (needs ~16 GB free disk during download):
 
 ```bash
-mkdir -p data/raw/zips data/raw/RDD2022
-for C in Japan India Czech United_States; do
-  wget -c -O data/raw/zips/RDD2022_$C.zip \
-    https://bigdatacup.s3.ap-northeast-1.amazonaws.com/2022/CRDDC2022/RDD2022/Country_Specific_Data_CRDDC2022/RDD2022_$C.zip
-  unzip -q -n data/raw/zips/RDD2022_$C.zip -d data/raw/RDD2022
-done
+# downloads (resumable), verifies size + MD5, extracts only these countries, then deletes the 13 GB archive
+python training/download_rdd2022.py --countries Japan India Czech United_States --delete-archive
+# all seven subsets: --countries all   (Japan, India, Czech, Norway, United_States, China_MotorBike, China_Drone)
 ```
+
+If a download is interrupted, run the same command again: it resumes where it stopped. On Colab, keep the archive on the local disk (`/content/...`), not on Google Drive.
 
 ---
 
@@ -419,7 +415,7 @@ The environment variable `ROADSCAN_OUTPUTS_DIR` overrides `output.outputs_dir`.
 ## Testing
 
 ```bash
-pytest            # 66 tests, about 25 s on a laptop CPU
+pytest            # 71 tests, about 25 s on a laptop CPU
 ```
 
 Covered: VOC→YOLO conversion and annotation validation (clipping, zero-area boxes, unknown classes, broken XML, corrupted/missing images); route-wise splitting without leakage; model loading, refusal of COCO-class weights and missing weights; the real Ultralytics + ByteTrack path; video reading (metadata, sampling, corrupted and unsupported files); preprocessing; track IDs, five-frame confirmation and once-only counting; severity grading and every NOT MEASURED reason; calibration math, save/load and rescaling; GPS parsing (CSV/GPX), drift and accuracy filters, interpolation and gaps; CSV and summary generation; map generation; interrupted runs; detection metrics; counting/severity evaluation; and Streamlit start-up plus every page.

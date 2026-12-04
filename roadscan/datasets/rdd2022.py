@@ -94,7 +94,12 @@ def inspect_rdd2022(root: str | Path) -> dict:
             country = parts[idx - 1].replace("RDD2022_", "") if idx > 0 else "unknown"
             by_country[country]["test_images"] += 1
     report["countries"] = dict(sorted(by_country.items()))
-    if report["zip_files"] and not xmls:
+    invalid = [z for z in report["zip_files"] if not _is_valid_zip(root / z)]
+    if invalid:
+        report["warnings"].append(
+            f"Invalid zip file(s) {invalid[:5]}: the download saved an error page, not the archive. "
+            "Delete them and use training/download_rdd2022.py (FigShare).")
+    if report["zip_files"] and not xmls and len(invalid) < len(report["zip_files"]):
         report["warnings"].append("Only .zip files found - unzip each country archive first.")
     if not xmls:
         report["warnings"].append("No Pascal VOC .xml annotations found under */train/.")
@@ -119,6 +124,15 @@ def discover_items(root: str | Path, countries: Iterable[str] | None = None) -> 
             continue
         items.append(RddItem(image=_find_image(xml), xml=xml, country=country))
     return items
+
+
+def _is_valid_zip(path: Path) -> bool:
+    import zipfile
+
+    try:
+        return zipfile.is_zipfile(path)
+    except OSError:
+        return False
 
 
 def stratified_split(items: list[RddItem], val_frac: float, seed: int) -> dict[str, list[RddItem]]:
@@ -206,7 +220,13 @@ def convert_rdd2022(
     root, out = Path(root), Path(out_dir)
     items = discover_items(root, countries)
     if not items:
-        raise FileNotFoundError(f"No RDD2022 training annotations found under {root}")
+        zips = sorted(root.rglob("*.zip")) if root.is_dir() else []
+        bad = [z for z in zips if not _is_valid_zip(z)]
+        hint = (f" Found {len(bad)} invalid .zip file(s) (e.g. {bad[0].name}): the download returned an error "
+                "page instead of the archive. Delete them and download with training/download_rdd2022.py."
+                if bad else f" Found {len(zips)} .zip file(s) that are not extracted yet - unzip them first."
+                if zips else " The folder is empty or missing - download the dataset with training/download_rdd2022.py.")
+        raise FileNotFoundError(f"No RDD2022 training annotations (*/train/annotations/xmls/*.xml) found under {root}.{hint}")
     if subset_frac:
         rng = random.Random(seed)
         items = sorted(items, key=lambda i: str(i.xml))

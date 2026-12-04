@@ -2,12 +2,12 @@
 
 Status legend: ✅ implemented and tested · 🔧 implemented, needs the team's data/GPU to run for real · ⏳ team action
 
-Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorch 2.15, Streamlit 1.68 — `pytest`: 66 passed.
+Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorch 2.15, Streamlit 1.68 — `pytest`: 71 passed.
 
 ## Dataset (spec §5)
 | Requirement | Status | Where |
 |---|---|---|
-| Download instructions (official links) | ✅ | README "Dataset acquisition", Colab notebook §2 |
+| Download instructions; verified, resumable FigShare download with selective extraction (the S3 links are offline) | ✅ | `training/download_rdd2022.py`, README, Colab notebook §2 |
 | Inspect real structure before processing | ✅ | `prepare_dataset.py inspect` |
 | Pascal VOC → YOLO, four classes kept, others counted and skipped | ✅ | `roadscan/datasets/voc.py`, `rdd2022.py` |
 | Validate boxes; report missing / invalid / corrupted annotations and images | ✅ | `dataset_report.md/.json` |
