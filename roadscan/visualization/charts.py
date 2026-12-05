@@ -14,7 +14,7 @@ CLASS_COLORS = ["#2E6DB4", "#6C4AB6", "#1B998B", "#D7263D"]
 
 
 def class_distribution(counts: dict[str, int], title: str = "Unique defects by class"):
-    fig, ax = plt.subplots(figsize=(5.5, 3.2), dpi=120)
+    fig, ax = plt.subplots(figsize=(7, 3.4), dpi=120)
     values = [counts.get(c, 0) for c in CLASS_CODES]
     bars = ax.bar([f"{c}\n{CLASS_NAMES[c]}" for c in CLASS_CODES], values, color=CLASS_COLORS)
     ax.bar_label(bars)
@@ -41,7 +41,7 @@ def instances_per_split(instances: dict[str, dict[str, int]], title: str = "Inst
     splits = list(instances)
     x = np.arange(len(CLASS_CODES))
     width = 0.8 / max(1, len(splits))
-    fig, ax = plt.subplots(figsize=(6, 3.4), dpi=120)
+    fig, ax = plt.subplots(figsize=(7.5, 3.6), dpi=120)
     for i, split in enumerate(splits):
         bars = ax.bar(x + i * width, [instances[split].get(c, 0) for c in CLASS_CODES], width, label=split)
         ax.bar_label(bars, fontsize=7)

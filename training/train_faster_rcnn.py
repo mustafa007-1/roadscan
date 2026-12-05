@@ -161,7 +161,7 @@ def main() -> int:
             scaler.step(optimizer)
             scaler.update()
             scheduler.step()
-            losses.append(float(loss))
+            losses.append(loss.detach().item())
             if step % 50 == 0:
                 print(f"epoch {epoch + 1}/{args.epochs} step {step}/{len(train_loader)} loss {np.mean(losses[-50:]):.4f}")
         metrics = evaluate(model, val_loader, device)

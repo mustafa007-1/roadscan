@@ -43,7 +43,7 @@ def rows_from(files: list[str]) -> list[dict]:
 
 
 def markdown(rows: list[dict]) -> str:
-    head = "| Model | Precision | Recall | F1 | mAP@0.5 | mAP@0.5:0.95 | FPS (device) | Size MB | Params M |"
+    head = "| Model | Precision | Recall | F1 | mAP50 | mAP50-95 | FPS (device) | Size MB | Params M |"
     lines = [head, "|---|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for r in rows:
         lines.append(f"| {r['model']} | {fmt(r['precision'])} | {fmt(r['recall'])} | {fmt(r['f1'])} | {fmt(r['map50'])} | "
@@ -51,10 +51,10 @@ def markdown(rows: list[dict]) -> str:
     lines += ["", "| Model | " + " | ".join(f"AP50 {c}" for c in CLASS_CODES) + " |", "|---|" + "---:|" * len(CLASS_CODES)]
     for r in rows:
         lines.append(f"| {r['model']} | " + " | ".join(fmt(r[f'AP50_{c}']) for c in CLASS_CODES) + " |")
-    lines += ["", f"Proposal targets (not guaranteed): mAP@0.5 >= {TARGETS['map50']}, F1 >= {TARGETS['f1']}."]
+    lines += ["", f"Proposal targets (not guaranteed): mAP50 >= {TARGETS['map50']}, F1 >= {TARGETS['f1']}."]
     for r in rows:
         if r["map50"] is not None:
-            lines.append(f"- {r['model']}: mAP@0.5 {'meets' if r['map50'] >= TARGETS['map50'] else 'does NOT meet'} target; "
+            lines.append(f"- {r['model']}: mAP50 {'meets' if r['map50'] >= TARGETS['map50'] else 'does NOT meet'} target; "
                          f"F1 {'meets' if r['f1'] >= TARGETS['f1'] else 'does NOT meet'} target.")
     return "\n".join(lines) + "\n"
 
