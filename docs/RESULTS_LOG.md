@@ -2,7 +2,7 @@
 
 Running record of every training run and evaluation, kept for the final report.
 All numbers are copied from the actual Colab output; nothing is estimated.
-Rows marked *pending* are filled in once that output exists.
+Items still open are listed under section 7.
 
 ## 1. Dataset (RDD2022 subset)
 
@@ -92,8 +92,9 @@ The project's own metric code gives slightly lower mAP than Ultralytics' validat
 (0.596 vs 0.603) because the two compute AP differently. All three models in
 section 6 use the same code, so the comparison between them is fair.
 
-This evaluation ran without a GPU (1.86 FPS on CPU), so its speed figure is not
-comparable. The accuracy numbers do not depend on the device. GPU FPS: *pending re-run*.
+Speed: 80.7 FPS on a Tesla T4 (batch 1, end-to-end per image as measured by
+`evaluate.py`). A first run had no GPU (1.86 FPS on CPU); the GPU re-run gave
+identical accuracy numbers, confirming they do not depend on the device.
 
 ## 5. Faster R-CNN baseline (MobileNetV3-FPN)
 
@@ -112,7 +113,7 @@ Same validation split (3,877 images), same metric code, F1 at conf 0.25.
 | Model | Precision | Recall | F1 | mAP50 | mAP50-95 | FPS (device) | Size MB | Params M |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | YOLO11n | 0.663 | 0.508 | 0.575 | 0.561 | 0.266 | 78.9 (T4) | 5.5 | 2.61 |
-| **YOLO11s** | 0.652 | 0.563 | **0.604** | **0.596** | **0.288** | *pending (GPU)* | 19.2 | 9.43 |
+| **YOLO11s** | 0.652 | 0.563 | **0.604** | **0.596** | **0.288** | 80.7 (T4) | 19.2 | 9.43 |
 | Faster R-CNN MBv3-FPN | 0.308 | 0.456 | 0.368 | 0.301 | 0.116 | 42.2 (T4) | 76.1 | 18.97 |
 
 AP50 per class:
@@ -131,6 +132,10 @@ Observations:
 - Faster R-CNN is far behind on every metric and is the largest model on disk.
   Its training was limited (3,000-image subset, 12 epochs), so it is a weak
   baseline rather than a fair estimate of what Faster R-CNN can do.
+- YOLO11s runs as fast as YOLO11n on a T4 (80.7 vs 78.9 FPS). At batch size 1
+  the time per image is dominated by fixed overhead (pre-processing, NMS, Python),
+  not by the network, so the larger model's extra accuracy costs almost no speed
+  on a GPU. On a CPU or edge device the gap would be larger.
 - Model chosen for the RoadScan pipeline: **YOLO11s** (`weights/roadscan_yolo11s.pt`).
 
 ## 7. Targets
@@ -139,6 +144,6 @@ Observations:
 |---|---|
 | mAP50 ≥ 0.50 | Met: YOLO11s 0.596 (`evaluate.py`), 0.603 (Ultralytics); YOLO11n 0.561; Faster R-CNN 0.301 does not |
 | F1 ≥ 0.60 | Met: YOLO11s 0.604 (`evaluate.py`, conf 0.25); YOLO11n 0.575 and Faster R-CNN 0.368 do not |
-| ≥ 20 FPS | Model alone far exceeds it (5.3 ms/img); full-pipeline FPS still to be measured |
+| ≥ 20 FPS | Detector met: YOLO11s 80.7 FPS on T4 (`evaluate.py`); full video pipeline (tracking, severity, GPS) still to be measured |
 | Count accuracy within ±15% | Needs annotated Islamabad route video |
 | Severity agreement ≥ 70% | Needs human reference labels |
