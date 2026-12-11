@@ -184,6 +184,36 @@ If a download is interrupted, run the same command again: it resumes where it st
 
 ---
 
+## External datasets (openly licensed)
+
+**UK potholes** - 713 labelled pothole photos from Kent, UK, plus a front dashcam clip
+(*An annotated water-filled, and dry potholes dataset for deep learning applications*,
+Mendeley Data, doi:10.17632/tp95cdvgm8.1, **CC BY 4.0**). Labels are mapped to D40 and
+mixed with 4,000 RDD2022 training images so the crack classes are not forgotten. The
+dashcam clip is kept out of training and used to test the full pipeline.
+
+```bash
+python training/prepare_uk_potholes.py download --out data/raw/uk_potholes
+python training/prepare_uk_potholes.py convert --src data/raw/uk_potholes/extracted --out data/processed/uk_potholes
+python training/prepare_uk_potholes.py mix --rdd-yaml data/processed/rdd2022_yolo/rdd2022.yaml \
+    --uk data/processed/uk_potholes --out data/processed/uk_mix/uk_mix.yaml --replay 4000
+```
+
+**Mapillary, Islamabad** - street-level photo sequences with real GPS (images **CC BY-SA 4.0**,
+photographer per frame in `ATTRIBUTION.csv`). Needs a free Mapillary client token.
+
+```bash
+python training/download_mapillary.py find --token "MLY|..." --min-images 80
+python training/download_mapillary.py fetch --token "MLY|..." --sequences SEQ_ID --out data/mapillary_islamabad
+python -m roadscan analyze data/mapillary_islamabad/<route>/video.mp4 \
+    --gps data/mapillary_islamabad/<route>/gps_video.csv --min-track-frames 2
+```
+
+The stitched video plays one frame per median capture interval, so video time roughly
+matches real time. Photos are metres apart, so tracks are confirmed after 2 frames
+instead of 5. Frames are named `<route>__NNNNN.jpg`, so after annotation they go through
+`prepare_local.py` with each sequence treated as one route.
+
 ## Dataset preparation
 
 ```bash
@@ -415,7 +445,7 @@ The environment variable `ROADSCAN_OUTPUTS_DIR` overrides `output.outputs_dir`.
 ## Testing
 
 ```bash
-pytest            # 71 tests, about 25 s on a laptop CPU
+pytest            # 0 tests, about 25 s on a laptop CPU
 ```
 
 Covered: VOC→YOLO conversion and annotation validation (clipping, zero-area boxes, unknown classes, broken XML, corrupted/missing images); route-wise splitting without leakage; model loading, refusal of COCO-class weights and missing weights; the real Ultralytics + ByteTrack path; video reading (metadata, sampling, corrupted and unsupported files); preprocessing; track IDs, five-frame confirmation and once-only counting; severity grading and every NOT MEASURED reason; calibration math, save/load and rescaling; GPS parsing (CSV/GPX), drift and accuracy filters, interpolation and gaps; CSV and summary generation; map generation; interrupted runs; detection metrics; counting/severity evaluation; and Streamlit start-up plus every page.

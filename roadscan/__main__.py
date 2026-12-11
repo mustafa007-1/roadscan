@@ -29,6 +29,8 @@ def _analyze(args: argparse.Namespace) -> int:
         overrides["detector"]["device"] = args.device
     if args.stride:
         overrides["tracking"]["frame_stride"] = args.stride
+    if args.min_track_frames:
+        overrides["tracking"]["min_track_frames"] = args.min_track_frames
     if args.time_offset is not None:
         overrides["geotag"]["time_offset_s"] = args.time_offset
     if args.outputs:
@@ -77,6 +79,8 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--conf", type=float, help="override detector.conf")
     a.add_argument("--device", help="cpu, 0, cuda:0 ...")
     a.add_argument("--stride", type=int, help="process every Nth frame")
+    a.add_argument("--min-track-frames", type=int,
+                   help="frames a track needs before it is counted (default 5; lower for sparse photo sequences)")
     a.add_argument("--outputs", help="outputs folder (default: outputs/)")
     a.add_argument("--settings", default=str(DEFAULT_SETTINGS))
     a.add_argument("--severity", default=str(DEFAULT_SEVERITY))
