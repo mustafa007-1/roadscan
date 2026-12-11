@@ -20,7 +20,7 @@ def _analyze(args: argparse.Namespace) -> int:
     from roadscan.pipeline.calibration import load_calibration
     from roadscan.pipeline.runner import VideoAnalyzer
 
-    overrides: dict = {"detector": {}, "tracking": {}, "geotag": {}, "output": {}}
+    overrides: dict = {"preprocess": {}, "detector": {}, "tracking": {}, "geotag": {}, "output": {}}
     if args.weights:
         overrides["detector"]["weights"] = args.weights
     if args.conf is not None:
@@ -29,6 +29,10 @@ def _analyze(args: argparse.Namespace) -> int:
         overrides["detector"]["device"] = args.device
     if args.stride:
         overrides["tracking"]["frame_stride"] = args.stride
+    if args.no_enhance:
+        overrides["preprocess"]["enhance_for_detection"] = False
+    if args.no_video:
+        overrides["output"]["write_video"] = False
     if args.min_track_frames:
         overrides["tracking"]["min_track_frames"] = args.min_track_frames
     if args.time_offset is not None:
@@ -79,6 +83,9 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--conf", type=float, help="override detector.conf")
     a.add_argument("--device", help="cpu, 0, cuda:0 ...")
     a.add_argument("--stride", type=int, help="process every Nth frame")
+    a.add_argument("--no-enhance", action="store_true",
+                   help="feed the detector raw frames (no CLAHE/bilateral) - matches how the model was trained, and is faster")
+    a.add_argument("--no-video", action="store_true", help="skip writing the annotated video (faster; reports only)")
     a.add_argument("--min-track-frames", type=int,
                    help="frames a track needs before it is counted (default 5; lower for sparse photo sequences)")
     a.add_argument("--outputs", help="outputs folder (default: outputs/)")
