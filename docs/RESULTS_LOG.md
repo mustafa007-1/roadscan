@@ -208,3 +208,24 @@ Conclusion: a large gain on UK photos (+0.185 mAP50) at a small cost on RDD2022
 (−0.022 mAP50; F1 drops below the 0.60 target). YOLO11s stays the main model.
 A second run (`uk_ft2`) uses SGD at lr 0.002 with no warm-up and repeats the UK
 images 3× to try to keep the RDD2022 accuracy; results pending.
+
+## 9. Full pipeline on the UK front dashcam clip
+
+`Dashcam-Front.mp4` (UK potholes dataset, CC BY 4.0; never used for training):
+1920×1080, 30 fps, 1,021 frames (34 s), processed at 1280×720, stride 1, with
+`roadscan_yolo11s_uk.pt` on a T4. No calibration and no GPS log.
+
+| Item | Value |
+|---|---|
+| Unique defects (confirmed after 5 frames) | 11: D00 8, D10 0, D20 1, D40 2 |
+| Unconfirmed short tracks (not counted) | 7 |
+| Severity | 11 NOT MEASURED (no calibration) |
+| GPS coverage | 0% (position only burned into the picture) |
+| Processing time | 114.5 s, i.e. 8.9 FPS end to end; 14.9 FPS for preprocessing + detection + tracking |
+
+The counts cannot be scored without a hand-counted reference for this clip.
+
+End-to-end speed is below the 20 FPS target. The timed detector step includes
+CLAHE and bilateral filtering on every 1280×720 frame on Colab's 2 CPU cores, and
+the total also includes reading the video from and writing the annotated video to
+Google Drive. A benchmark without enhancement and without video writing is pending.
