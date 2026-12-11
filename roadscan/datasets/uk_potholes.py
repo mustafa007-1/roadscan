@@ -57,8 +57,15 @@ def _clip_boxes(arr: np.ndarray, min_size: float = 1e-3) -> tuple[np.ndarray, in
     return out, int((outside & keep).sum()), int((~keep).sum())
 
 
-def convert_uk_potholes(src_root: str | Path, out_dir: str | Path, val_frac: float = 0.2, seed: int = 42) -> dict:
-    """Convert the extracted Potholes.zip into ``out_dir/{images,labels}/{train,val}`` with class D40."""
+def convert_uk_potholes(
+    src_root: str | Path, out_dir: str | Path, val_frac: float = 0.2, seed: int = 42, max_bad_frac: float = 0.05
+) -> dict:
+    """Convert the extracted Potholes.zip into ``out_dir/{images,labels}/{train,val}`` with class D40.
+
+    Label files that are not valid normalised YOLO (e.g. pixel coordinates) are excluded
+    together with their image and listed in the report - never repaired by guessing.
+    If more than ``max_bad_frac`` of the files are invalid, the conversion stops.
+    """
     src_root, out_dir = Path(src_root), Path(out_dir)
     images = sorted(p for p in src_root.rglob("*") if p.suffix.lower() in IMAGE_EXTENSIONS and not p.name.startswith("."))
     labels_by_stem = {
@@ -69,20 +76,29 @@ def convert_uk_potholes(src_root: str | Path, out_dir: str | Path, val_frac: flo
 
     pairs, missing, class_ids = [], [], set()
     clipped = dropped = 0
+    bad: list[dict] = []
     for img in images:
         lab = _find_label(img, labels_by_stem)
         if lab is None:
             missing.append(img.name)
             continue
-        arr = _read_raw_labels(lab)
+        try:
+            arr = _read_raw_labels(lab)
+        except ValueError as exc:
+            bad.append({"file": lab.name, "problem": str(exc), "first_line": lab.read_text().splitlines()[:1]})
+            continue
         if len(arr):
             if (arr[:, 1:] < -0.5).any() or (arr[:, 1:] > 1.5).any():
-                raise ValueError(f"{lab.name}: coordinates far outside 0-1 (pixel values, not normalised YOLO format)")
+                bad.append({"file": lab.name, "problem": "coordinates far outside 0-1 (not normalised YOLO)",
+                            "first_line": lab.read_text().splitlines()[:1]})
+                continue
             class_ids.update(int(c) for c in arr[:, 0])
             arr, n_clip, n_drop = _clip_boxes(arr)
             clipped += n_clip
             dropped += n_drop
         pairs.append((img, arr))
+    if len(bad) > max_bad_frac * len(images):
+        raise ValueError(f"{len(bad)} of {len(images)} label files are invalid - the format is not what was expected: {bad[:5]}")
     if len(class_ids) > 1:
         raise ValueError(f"Expected a single pothole class, found class ids {sorted(class_ids)} - check the dataset ReadMe")
 
@@ -116,6 +132,7 @@ def convert_uk_potholes(src_root: str | Path, out_dir: str | Path, val_frac: flo
         "mapped_to": "D40",
         "original_class_ids": sorted(class_ids),
         "images_without_label_file": len(missing),
+        "invalid_label_files_excluded": bad,
         "boxes_clipped_to_image": clipped,
         "boxes_dropped_degenerate": dropped,
         "split_seed": seed,

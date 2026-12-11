@@ -57,10 +57,20 @@ def test_uk_convert_rejects_multiple_classes(tmp_path):
         convert_uk_potholes(tmp_path / "src", tmp_path / "out")
 
 
-def test_uk_convert_rejects_pixel_coordinates(tmp_path):
-    _fake_uk(tmp_path / "src")
+def test_uk_convert_excludes_a_few_invalid_files(tmp_path):
+    _fake_uk(tmp_path / "src", n=30)
     (tmp_path / "src" / "TXT" / "p1.txt").write_text("0 40 30 10 5\n")
-    with pytest.raises(ValueError, match="far outside 0-1"):
+    rep = convert_uk_potholes(tmp_path / "src", tmp_path / "out")
+    assert [b["file"] for b in rep["invalid_label_files_excluded"]] == ["p1.txt"]
+    assert rep["splits"]["train"]["images"] + rep["splits"]["val"]["images"] == 29
+    assert not list((tmp_path / "out").rglob("p1.*"))
+
+
+def test_uk_convert_stops_when_many_files_are_invalid(tmp_path):
+    _fake_uk(tmp_path / "src")
+    for i in range(3):
+        (tmp_path / "src" / "TXT" / f"p{i}.txt").write_text("0 40 30 10 5\n")
+    with pytest.raises(ValueError, match="label files are invalid"):
         convert_uk_potholes(tmp_path / "src", tmp_path / "out")
 
 
