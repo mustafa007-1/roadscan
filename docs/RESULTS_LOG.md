@@ -229,3 +229,37 @@ End-to-end speed is below the 20 FPS target. The timed detector step includes
 CLAHE and bilateral filtering on every 1280×720 frame on Colab's 2 CPU cores, and
 the total also includes reading the video from and writing the annotated video to
 Google Drive. A benchmark without enhancement and without video writing is pending.
+
+## 10. Full pipeline on Islamabad Mapillary sequences
+
+Images: Mapillary contributors, CC BY-SA 4.0 (photographer per frame in each
+sequence's `ATTRIBUTION.csv`). Four forward-facing car sequences, chosen by eye
+from a preview grid. Each sequence was stitched into a video at one frame per
+median capture interval, with real GPS keyed to video time. Analysed with
+`roadscan_yolo11s.pt`, `--min-track-frames 2` (photos are metres apart) and
+`--no-enhance`, on a T4.
+
+| Sequence (route) | Captured | Frames | Video fps | Unique defects | GPS coverage | End-to-end FPS | Detector FPS |
+|---|---|---:|---:|---|---|---:|---:|
+| Vm4mt2yn… (mlyVm4mt2ynRk) | Apr 2018 | 616 | 0.99 | 0 | – | 24.4 | 50.0 |
+| 7AwvynbM… (mly7AwvynbMij) | Jul 2025 | 1,000 | 1.00 | 2: D00 1, D20 1 (+1 unconfirmed) | 2 of 2 (100%) | 25.5 | 56.1 |
+| 33H7RexN… (mly33H7RexNTE) | Jul 2017 | 493 | 2.11 | 0 | – | 26.0 | 46.2 |
+| H-trTmVJ… (mlyHtrTmVJNgX) | Jul 2017 | 491 | 2.11 | 0 | – | 26.1 | 48.5 |
+
+Spot checks (by eye, not a measured accuracy):
+- Both 7Awv detections look like real damage in their saved crops: a clear patch of
+  alligator cracking (D20) and a faint longitudinal crack beside the yellow edge
+  line (D00). They were geotagged by interpolation at about 33.5967, 73.1380 and
+  33.5978, 73.1373, and a map was produced.
+- Sampled frames from 33H7 (Faisal Avenue) show freshly surfaced, undamaged
+  asphalt, so zero detections is consistent with what is visible. A sampled Vm4m
+  frame shows mostly sound asphalt, with a broken, ravelled shoulder at the road
+  edge that was not flagged; edge break-up is not one of the four trained classes.
+- These sequences are mostly Islamabad's main avenues, which are largely well
+  maintained. They demonstrate the full pipeline with real GPS but contain few
+  defects, so they cannot measure counting accuracy. That needs video of damaged
+  roads with a hand-counted reference.
+
+Speed: with no enhancement, the full pipeline (decoding, detection, tracking,
+reports, and writing the annotated video to Google Drive) ran at 24–26 FPS on
+720p/960p frames, above the 20 FPS target. The detector step alone ran at 46–56 FPS.
