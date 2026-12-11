@@ -96,6 +96,9 @@ def main() -> int:
     p.add_argument("--name", default=None)
     p.add_argument("--resume", help="path to last.pt of an interrupted run")
     p.add_argument("--lr0", type=float, default=0.01)
+    p.add_argument("--optimizer", default="auto",
+                   help="auto | SGD | AdamW ... ('auto' lets Ultralytics choose and IGNORES --lr0; use SGD for fine-tuning)")
+    p.add_argument("--warmup-epochs", type=float, default=3.0, help="LR warm-up epochs (0 for fine-tuning a trained model)")
     p.add_argument("--freeze", type=int, default=0, help="freeze the first N layers (useful for small local fine-tuning)")
     p.add_argument("--fraction", type=float, default=1.0, help="train on a fraction of the images (quick experiments)")
     p.add_argument("--cache", choices=["ram", "disk", "none"], default="none")
@@ -139,6 +142,7 @@ def main() -> int:
                 lr0=args.lr0, freeze=args.freeze or None, fraction=args.fraction, seed=args.seed,
                 cache=False if args.cache == "none" else args.cache, save_period=args.save_period,
                 pretrained=True, plots=True, exist_ok=False,
+                optimizer=args.optimizer, warmup_epochs=args.warmup_epochs,
             )
         except RuntimeError as exc:
             if "out of memory" in str(exc).lower():

@@ -77,6 +77,7 @@ def main() -> int:
     m.add_argument("--out", default="data/processed/uk_mix/uk_mix.yaml")
     m.add_argument("--replay", type=int, default=4000, help="RDD2022 training images mixed in to prevent forgetting")
     m.add_argument("--seed", type=int, default=0)
+    m.add_argument("--uk-repeat", type=int, default=1, help="copies of each UK training image (balances the replay)")
     a = p.parse_args()
 
     if a.cmd == "download":
@@ -84,7 +85,7 @@ def main() -> int:
     elif a.cmd == "convert":
         print(json.dumps(convert_uk_potholes(a.src, a.out, a.val_frac, a.seed), indent=2))
     else:
-        print(json.dumps(write_mixed_yaml(a.rdd_yaml, a.uk, a.out, a.replay, a.seed), indent=2))
+        print(json.dumps(write_mixed_yaml(a.rdd_yaml, a.uk, a.out, a.replay, a.seed, a.uk_repeat), indent=2))
     return 0
 
 

@@ -100,6 +100,10 @@ def test_mixed_yaml_replays_rdd(tmp_path):
     data = load_data_yaml(tmp_path / "mix" / "mix.yaml")
     assert len(split_images(data, "train")) == 20
     assert len(split_images(data, "val")) == 5 + 2
+    info = write_mixed_yaml(rdd / "rdd2022.yaml", tmp_path / "uk", tmp_path / "mix" / "mix.yaml", replay=12, uk_repeat=3)
+    assert info["uk_train_images_after_repeat"] == 24
+    assert len(split_images(load_data_yaml(tmp_path / "mix" / "mix.yaml"), "train")) == 12 + 24
+    assert len(list((tmp_path / "uk" / "labels" / "train_rep3").glob("*.txt"))) == 8
 
 
 def test_tiles_cover_bbox():

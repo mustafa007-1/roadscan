@@ -144,8 +144,14 @@ def convert_uk_potholes(
     return report
 
 
-def write_mixed_yaml(rdd_yaml: str | Path, uk_dir: str | Path, out_yaml: str | Path, replay: int = 4000, seed: int = 0) -> dict:
-    """Training YAML = UK train + a random sample of RDD2022 train; validation = RDD val + UK val."""
+def write_mixed_yaml(
+    rdd_yaml: str | Path, uk_dir: str | Path, out_yaml: str | Path, replay: int = 4000, seed: int = 0, uk_repeat: int = 1
+) -> dict:
+    """Training YAML = UK train (optionally repeated) + a random sample of RDD2022 train.
+
+    Validation = RDD val + UK val. ``uk_repeat`` > 1 adds copies of the UK training
+    images (``images/train_rep2`` ...) so the small UK set is not swamped by the replay.
+    """
     rdd = yaml.safe_load(Path(rdd_yaml).read_text())
     rdd_root = Path(rdd["path"])
     uk_dir = Path(uk_dir).resolve()
@@ -157,12 +163,23 @@ def write_mixed_yaml(rdd_yaml: str | Path, uk_dir: str | Path, out_yaml: str | P
     out_yaml.parent.mkdir(parents=True, exist_ok=True)
     replay_txt = out_yaml.with_name(out_yaml.stem + "_rdd_replay.txt")
     replay_txt.write_text("\n".join(str(p.resolve()) for p in sorted(sample)) + "\n")
+    uk_train_dirs = [str(uk_dir / "images" / "train")]
+    for k in range(2, max(1, uk_repeat) + 1):
+        for kind in ("images", "labels"):
+            dst = uk_dir / kind / f"train_rep{k}"
+            if dst.exists():
+                shutil.rmtree(dst)
+            dst.mkdir(parents=True)
+            for f in (uk_dir / kind / "train").iterdir():
+                shutil.copy2(f, dst / f"{f.stem}_rep{k}{f.suffix}")
+        uk_train_dirs.append(str(uk_dir / "images" / f"train_rep{k}"))
     data = {
         "path": str(uk_dir),
-        "train": [str(replay_txt.resolve()), str(uk_dir / "images" / "train")],
+        "train": [str(replay_txt.resolve()), *uk_train_dirs],
         "val": [str((rdd_root / rdd["val"]).resolve()), str(uk_dir / "images" / "val")],
         "names": {i: c for i, c in enumerate(CLASS_CODES)},
     }
     out_yaml.write_text(yaml.safe_dump(data, sort_keys=False))
     n_uk = len([p for p in (uk_dir / "images" / "train").iterdir() if p.suffix.lower() in IMAGE_EXTENSIONS])
-    return {"yaml": str(out_yaml), "rdd_replay_images": len(sample), "uk_train_images": n_uk}
+    return {"yaml": str(out_yaml), "rdd_replay_images": len(sample), "uk_train_images": n_uk,
+            "uk_repeat": max(1, uk_repeat), "uk_train_images_after_repeat": n_uk * max(1, uk_repeat)}
