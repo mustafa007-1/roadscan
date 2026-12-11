@@ -445,7 +445,7 @@ The environment variable `ROADSCAN_OUTPUTS_DIR` overrides `output.outputs_dir`.
 ## Testing
 
 ```bash
-pytest            #  tests, about 25 s on a laptop CPU
+pytest            # 78 tests, about 25 s on a laptop CPU
 ```
 
 Covered: VOC→YOLO conversion and annotation validation (clipping, zero-area boxes, unknown classes, broken XML, corrupted/missing images); route-wise splitting without leakage; model loading, refusal of COCO-class weights and missing weights; the real Ultralytics + ByteTrack path; video reading (metadata, sampling, corrupted and unsupported files); preprocessing; track IDs, five-frame confirmation and once-only counting; severity grading and every NOT MEASURED reason; calibration math, save/load and rescaling; GPS parsing (CSV/GPX), drift and accuracy filters, interpolation and gaps; CSV and summary generation; map generation; interrupted runs; detection metrics; counting/severity evaluation; and Streamlit start-up plus every page.
