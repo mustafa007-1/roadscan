@@ -24,19 +24,47 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 
 ## Project status
 
+*Last updated: 11 December 2026. Full numbers: [docs/RESULTS_LOG.md](docs/RESULTS_LOG.md).*
+
 | Part | State |
 |---|---|
 | Code for every stage (data → training → inference → severity → GPS → reports → map → app) | ✅ implemented |
-| Automated tests (71 unit + integration tests, incl. all 6 app pages and the real Ultralytics/ByteTrack path) | ✅ passing (`pytest`) |
-| End-to-end run of the full pipeline through YOLO11 + ByteTrack | ✅ verified on a **synthetic** test video (counted 3 of 3 potholes once each, short-lived tracks rejected) |
-| **Trained RDD2022 weights** | ⏳ **not trained yet** — needs a GPU; run the [Colab notebook](training/notebooks/RoadScan_Colab_Training.ipynb) |
-| Detection / counting / severity **metrics on real data** | ⏳ none yet — they will come from your own training and evaluation runs |
-| Islamabad local dataset | ⏳ to be recorded and annotated by the team |
-| Camera calibration for your dashcam | ⏳ run `training/calibrate.py` once |
+| Automated tests (79 unit + integration tests, incl. all 6 app pages and the real Ultralytics/ByteTrack path) | ✅ passing (`pytest`) |
+| End-to-end pipeline through YOLO11 + ByteTrack | ✅ verified on a synthetic test video (3 of 3 potholes counted once each) |
+| RDD2022 training: YOLO11n, YOLO11s, Faster R-CNN baseline | ✅ done (Colab T4) |
+| Model evaluation and comparison | ✅ done: **YOLO11s chosen** |
+| UK potholes fine-tuning (CC BY 4.0) | 🔄 training; baseline measured |
+| Mapillary Islamabad sequences (CC BY-SA 4.0, real GPS) | 🔄 downloading; full pipeline to be run on them |
+| Islamabad annotations (team) | ⏳ needed for local fine-tuning and for counting and severity accuracy |
+| Camera calibration | ⏳ needed for severity; until then severity is reported as NOT MEASURED |
 
-Until trained weights exist, the app shows **"Model not trained / not found"** and refuses to process video. RoadScan never substitutes COCO detections or invented boxes. No accuracy figure appears anywhere in this repository until you produce one with `training/evaluate.py`.
+### Detection results (RDD2022 validation, 3,877 images; `training/evaluate.py`, F1 at conf 0.25)
 
-The proposal's targets are **targets, not results**: mAP@0.5 ≥ 0.50, F1 ≥ 0.60, counting accuracy within ±15%, severity agreement ≥ 70%, ≥ 20 FPS on a laptop GPU.
+| Model | Precision | Recall | F1 | mAP50 | mAP50-95 | FPS (T4) | Size |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| YOLO11n | 0.663 | 0.508 | 0.575 | 0.561 | 0.266 | 78.9 | 5.5 MB |
+| **YOLO11s** | 0.652 | 0.563 | **0.604** | **0.596** | **0.288** | **80.7** | 19.2 MB |
+| Faster R-CNN MobileNetV3-FPN* | 0.308 | 0.456 | 0.368 | 0.301 | 0.116 | 42.2 | 76.1 MB |
+
+\*Trained on a 3,000-image subset for 12 epochs, so it is a weak baseline.
+
+YOLO11s AP50 by class: D00 0.613 · D10 0.583 · D20 0.666 · D40 0.524.
+
+### Proposal targets
+
+| Target | Status |
+|---|---|
+| mAP50 ≥ 0.50 | ✅ met: 0.596 |
+| F1 ≥ 0.60 | ✅ met: 0.604 |
+| ≥ 20 FPS | ✅ met for the detector (80.7 FPS on a T4); full-pipeline FPS still to be measured |
+| Counting accuracy within ±15% | ⏳ needs hand-counted reference video |
+| Severity agreement ≥ 70% | ⏳ needs calibration and human severity labels |
+
+### Known gaps
+
+- **Domain gap:** YOLO11s scores pothole AP50 0.285 on UK phone photos, against 0.524 on RDD2022. That is why the UK and Islamabad fine-tuning runs exist.
+- **Potholes (D40)** are the weakest class: fewest training examples, widest variety.
+- **Trained weights are not in this repository** (they are too large). They are on the team Drive at `RoadScan/weights/`. Copy `roadscan_yolo11s.pt` to `weights/` to run the app locally. Without it, the app shows "Model not trained / not found" and processes nothing. RoadScan never substitutes COCO detections or invented boxes.
 
 ---
 
