@@ -46,6 +46,17 @@ def _read_raw_labels(path: Path) -> np.ndarray:
     return np.asarray(rows, dtype=float).reshape(-1, 5)
 
 
+def _clip_boxes(arr: np.ndarray, min_size: float = 1e-3) -> tuple[np.ndarray, int, int]:
+    """Clip YOLO boxes that extend slightly past the image edge; drop boxes left with no area."""
+    cls, x, y, w, h = arr.T
+    x1, y1, x2, y2 = x - w / 2, y - h / 2, x + w / 2, y + h / 2
+    outside = (x1 < 0) | (y1 < 0) | (x2 > 1) | (y2 > 1)
+    x1, y1, x2, y2 = (np.clip(v, 0.0, 1.0) for v in (x1, y1, x2, y2))
+    keep = ((x2 - x1) >= min_size) & ((y2 - y1) >= min_size)
+    out = np.stack([cls, (x1 + x2) / 2, (y1 + y2) / 2, x2 - x1, y2 - y1], axis=1)[keep]
+    return out, int((outside & keep).sum()), int((~keep).sum())
+
+
 def convert_uk_potholes(src_root: str | Path, out_dir: str | Path, val_frac: float = 0.2, seed: int = 42) -> dict:
     """Convert the extracted Potholes.zip into ``out_dir/{images,labels}/{train,val}`` with class D40."""
     src_root, out_dir = Path(src_root), Path(out_dir)
@@ -57,6 +68,7 @@ def convert_uk_potholes(src_root: str | Path, out_dir: str | Path, val_frac: flo
         raise FileNotFoundError(f"No images found under {src_root}")
 
     pairs, missing, class_ids = [], [], set()
+    clipped = dropped = 0
     for img in images:
         lab = _find_label(img, labels_by_stem)
         if lab is None:
@@ -64,9 +76,12 @@ def convert_uk_potholes(src_root: str | Path, out_dir: str | Path, val_frac: flo
             continue
         arr = _read_raw_labels(lab)
         if len(arr):
-            if (arr[:, 1:] < 0).any() or (arr[:, 1:] > 1).any():
-                raise ValueError(f"{lab.name}: coordinates outside 0-1 (not normalised YOLO format)")
+            if (arr[:, 1:] < -0.5).any() or (arr[:, 1:] > 1.5).any():
+                raise ValueError(f"{lab.name}: coordinates far outside 0-1 (pixel values, not normalised YOLO format)")
             class_ids.update(int(c) for c in arr[:, 0])
+            arr, n_clip, n_drop = _clip_boxes(arr)
+            clipped += n_clip
+            dropped += n_drop
         pairs.append((img, arr))
     if len(class_ids) > 1:
         raise ValueError(f"Expected a single pothole class, found class ids {sorted(class_ids)} - check the dataset ReadMe")
@@ -101,6 +116,8 @@ def convert_uk_potholes(src_root: str | Path, out_dir: str | Path, val_frac: flo
         "mapped_to": "D40",
         "original_class_ids": sorted(class_ids),
         "images_without_label_file": len(missing),
+        "boxes_clipped_to_image": clipped,
+        "boxes_dropped_degenerate": dropped,
         "split_seed": seed,
         "val_frac": val_frac,
         "splits": counts,

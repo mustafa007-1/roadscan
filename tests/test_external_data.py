@@ -60,8 +60,20 @@ def test_uk_convert_rejects_multiple_classes(tmp_path):
 def test_uk_convert_rejects_pixel_coordinates(tmp_path):
     _fake_uk(tmp_path / "src")
     (tmp_path / "src" / "TXT" / "p1.txt").write_text("0 40 30 10 5\n")
-    with pytest.raises(ValueError, match="outside 0-1"):
+    with pytest.raises(ValueError, match="far outside 0-1"):
         convert_uk_potholes(tmp_path / "src", tmp_path / "out")
+
+
+def test_uk_convert_clips_boxes_past_the_edge(tmp_path):
+    _fake_uk(tmp_path / "src")
+    # box overhanging the right edge (x2 = 1.05) and one fully outside (dropped)
+    (tmp_path / "src" / "TXT" / "p1.txt").write_text("0 0.95 0.5 0.2 0.2\n0 1.2 0.5 0.1 0.1\n")
+    rep = convert_uk_potholes(tmp_path / "src", tmp_path / "out")
+    assert rep["boxes_clipped_to_image"] == 1 and rep["boxes_dropped_degenerate"] == 1
+    lab = next((tmp_path / "out" / "labels").rglob("p1.txt")).read_text().split()
+    assert len(lab) == 5
+    x, w = float(lab[1]), float(lab[3])
+    assert abs((x + w / 2) - 1.0) < 1e-6 and abs((x - w / 2) - 0.85) < 1e-6
 
 
 def test_mixed_yaml_replays_rdd(tmp_path):
