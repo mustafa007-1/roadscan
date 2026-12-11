@@ -147,3 +147,35 @@ Observations:
 | ≥ 20 FPS | Detector met: YOLO11s 80.7 FPS on T4 (`evaluate.py`); full video pipeline (tracking, severity, GPS) still to be measured |
 | Count accuracy within ±15% | Needs annotated Islamabad route video |
 | Severity agreement ≥ 70% | Needs human reference labels |
+
+## 8. UK potholes fine-tuning (in progress)
+
+Data: *An annotated water-filled, and dry potholes dataset for deep learning
+applications*, Mendeley Data, doi:10.17632/tp95cdvgm8.1, CC BY 4.0. Phone photos
+from Kent, UK; one class, mapped to D40.
+
+Conversion (`prepare_uk_potholes.py convert`, seed 42, 80/20 random split):
+
+| Item | Value |
+|---|---|
+| Images used | 709 of 713 (train 567 / val 142) |
+| Potholes | train 944 / val 204 |
+| Label files excluded | 4 (Pothole-261, -262, -268, -271: values far outside 0–1, not valid normalised YOLO; left out, not repaired) |
+| Boxes clipped to the image edge | 17 |
+| Boxes dropped | 0 |
+
+Before fine-tuning, RDD2022-only YOLO11s on the 142 UK validation photos
+(`eval/y11s_on_uk_val.json`):
+
+| P | R | F1 | mAP50 (= AP50 D40) | mAP50-95 | FPS (T4) |
+|---:|---:|---:|---:|---:|---:|
+| 0.373 | 0.294 | 0.329 | 0.285 | 0.142 | 76.7 |
+
+This is a large domain gap: D40 AP50 is 0.524 on RDD2022 val but 0.285 on these UK photos.
+
+Fine-tuning setup: from `roadscan_yolo11s.pt`; train = 567 UK + 4,000 replayed
+RDD2022 images (4,567 total); validation during training = RDD2022 val + UK val
+(4,019 images); 30 epochs, first 10 layers frozen, batch 16, patience 10.
+Ultralytics' `optimizer=auto` overrode `lr0=0.002` and chose AdamW, lr 0.00125.
+
+Results: *pending*.
