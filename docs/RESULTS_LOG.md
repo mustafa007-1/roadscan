@@ -206,8 +206,32 @@ RDD2022 validation (did it forget?):
 
 Conclusion: a large gain on UK photos (+0.185 mAP50) at a small cost on RDD2022
 (−0.022 mAP50; F1 drops below the 0.60 target). YOLO11s stays the main model.
-A second run (`uk_ft2`) uses SGD at lr 0.002 with no warm-up and repeats the UK
-images 3× to try to keep the RDD2022 accuracy; results pending.
+Run 2 (`uk_ft2`, weights `weights/roadscan_yolo11s_uk2.pt`): SGD at lr 0.002,
+no warm-up, UK training images repeated 3× (1,701 UK + 4,000 RDD2022 = 5,701
+training images). Early stopping after 13 epochs; best checkpoint **epoch 3**.
+Validation during training stayed flat (mAP50 0.565–0.577) instead of collapsing
+after epoch 1 as in run 1.
+
+All three models on both test sets (`evaluate.py`, F1 at conf 0.25):
+
+| Model | UK F1 | UK mAP50 | UK mAP50-95 | RDD F1 | RDD mAP50 | RDD mAP50-95 | RDD D40 AP50 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| YOLO11s (RDD2022 only) | 0.329 | 0.285 | 0.142 | **0.604** | **0.596** | **0.288** | **0.524** |
+| + UK run 1 (`uk_ft`, AdamW auto) | 0.504 | 0.470 | 0.257 | 0.589 | 0.574 | 0.265 | 0.494 |
+| + UK run 2 (`uk_ft2`, SGD, UK ×3) | **0.564** | **0.510** | **0.313** | 0.585 | 0.566 | 0.265 | 0.467 |
+
+Conclusions:
+- Fine-tuning closes much of the domain gap: UK pothole mAP50 goes from 0.285 to
+  0.510 (+0.225), and UK recall from 0.294 to 0.569.
+- It costs some RDD2022 accuracy (mAP50 −0.03, F1 −0.02), even with 4,000 replayed
+  images and a frozen backbone. Pothole AP50 on RDD2022 drops most (0.524 → 0.467),
+  which suggests UK potholes, photographed by phone from many angles, look different
+  from dashcam potholes.
+- **YOLO11s (RDD2022 only) stays the main RoadScan model**: it is the only one that
+  meets both proposal targets on the benchmark. The UK models are a
+  domain-adaptation result. For a new region, a small labelled local set gives a
+  large local gain at a small cost elsewhere. The model for Islamabad should be
+  chosen on a labelled Islamabad test set (Cell 7).
 
 ## 9. Full pipeline on the UK front dashcam clip
 

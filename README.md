@@ -33,8 +33,8 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 | End-to-end pipeline through YOLO11 + ByteTrack | ✅ verified on a synthetic test video (3 of 3 potholes counted once each) |
 | RDD2022 training: YOLO11n, YOLO11s, Faster R-CNN baseline | ✅ done (Colab T4) |
 | Model evaluation and comparison | ✅ done: **YOLO11s chosen** |
-| UK potholes fine-tuning (CC BY 4.0) | 🔄 training; baseline measured |
-| Mapillary Islamabad sequences (CC BY-SA 4.0, real GPS) | 🔄 downloading; full pipeline to be run on them |
+| UK potholes fine-tuning (CC BY 4.0) | ✅ done: UK pothole mAP50 0.285 → 0.510; RDD2022 mAP50 0.596 → 0.566 |
+| Mapillary Islamabad sequences (CC BY-SA 4.0, real GPS) | ✅ 4 drives analysed end to end with GPS and map, at 24–26 FPS |
 | Islamabad annotations (team) | ⏳ needed for local fine-tuning and for counting and severity accuracy |
 | Camera calibration | ⏳ needed for severity; until then severity is reported as NOT MEASURED |
 
@@ -56,13 +56,14 @@ YOLO11s AP50 by class: D00 0.613 · D10 0.583 · D20 0.666 · D40 0.524.
 |---|---|
 | mAP50 ≥ 0.50 | ✅ met: 0.596 |
 | F1 ≥ 0.60 | ✅ met: 0.604 |
-| ≥ 20 FPS | ✅ met for the detector (80.7 FPS on a T4); full-pipeline FPS still to be measured |
+| ≥ 20 FPS | ✅ met: detector 80.7 FPS; full pipeline 24–26 FPS on 720p/960p video (T4, no enhancement) |
 | Counting accuracy within ±15% | ⏳ needs hand-counted reference video |
 | Severity agreement ≥ 70% | ⏳ needs calibration and human severity labels |
 
 ### Known gaps
 
-- **Domain gap:** YOLO11s scores pothole AP50 0.285 on UK phone photos, against 0.524 on RDD2022. That is why the UK and Islamabad fine-tuning runs exist.
+- **Domain gap:** YOLO11s scores pothole AP50 0.285 on UK phone photos, against 0.524 on RDD2022. UK fine-tuning raises it to 0.510 but costs some RDD2022 accuracy, so YOLO11s stays the main model (details in the results log).
+- **Speed:** the CLAHE/bilateral enhancement step is slow on Colab's CPU (8.9 FPS on 1080p video). The model was trained without it, so run `analyze --no-enhance` for real-time use.
 - **Potholes (D40)** are the weakest class: fewest training examples, widest variety.
 - **Trained weights are not in this repository** (they are too large). They are on the team Drive at `RoadScan/weights/`. Copy `roadscan_yolo11s.pt` to `weights/` to run the app locally. Without it, the app shows "Model not trained / not found" and processes nothing. RoadScan never substitutes COCO detections or invented boxes.
 
