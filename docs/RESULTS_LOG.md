@@ -148,7 +148,7 @@ Observations:
 | Count accuracy within ±15% | Needs annotated Islamabad route video |
 | Severity agreement ≥ 70% | Needs human reference labels |
 
-## 8. UK potholes fine-tuning (in progress)
+## 8. UK potholes fine-tuning
 
 Data: *An annotated water-filled, and dry potholes dataset for deep learning
 applications*, Mendeley Data, doi:10.17632/tp95cdvgm8.1, CC BY 4.0. Phone photos
@@ -178,4 +178,33 @@ RDD2022 images (4,567 total); validation during training = RDD2022 val + UK val
 (4,019 images); 30 epochs, first 10 layers frozen, batch 16, patience 10.
 Ultralytics' `optimizer=auto` overrode `lr0=0.002` and chose AdamW, lr 0.00125.
 
-Results: *pending*.
+Run `uk_ft` (11 Dec 2026, weights `weights/roadscan_yolo11s_uk.pt`): early stopping
+after 11 epochs; the best checkpoint was **epoch 1**. The validation set used during
+training is 96% RDD2022, and RDD2022 accuracy fell as soon as AdamW warmed up to
+lr ≈ 0.0012, so the first epoch was the best compromise.
+
+UK held-out photos (142 images, 204 potholes):
+
+| Metric | YOLO11s (RDD2022 only) | Fine-tuned | Change |
+|---|---:|---:|---:|
+| Precision | 0.373 | 0.536 | +0.163 |
+| Recall | 0.294 | 0.475 | +0.181 |
+| F1 | 0.329 | 0.504 | +0.175 |
+| mAP50 (D40) | 0.285 | 0.470 | **+0.185** |
+| mAP50-95 | 0.142 | 0.257 | +0.115 |
+
+D40-only precision is 0.591. The micro precision above also counts 17 crack
+detections on the UK photos; those photos have no crack labels, so some of these
+may be real cracks rather than errors.
+
+RDD2022 validation (did it forget?):
+
+| Model | P | R | F1 | mAP50 | mAP50-95 | D00 | D10 | D20 | D40 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| YOLO11s | 0.652 | 0.563 | **0.604** | **0.596** | **0.288** | 0.613 | 0.583 | 0.666 | 0.524 |
+| YOLO11s + UK (`uk_ft`) | 0.610 | 0.570 | 0.589 | 0.574 | 0.265 | 0.607 | 0.563 | 0.630 | 0.494 |
+
+Conclusion: a large gain on UK photos (+0.185 mAP50) at a small cost on RDD2022
+(−0.022 mAP50; F1 drops below the 0.60 target). YOLO11s stays the main model.
+A second run (`uk_ft2`) uses SGD at lr 0.002 with no warm-up and repeats the UK
+images 3× to try to keep the RDD2022 accuracy; results pending.

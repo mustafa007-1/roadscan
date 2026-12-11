@@ -43,7 +43,7 @@ def main() -> int:
         b, a = before["metrics"]["ap50_per_class"].get(c), after["metrics"]["ap50_per_class"].get(c)
         lines.append(f"| {c} | {b if b is None else f'{b:.3f}'} | {a if a is None else f'{a:.3f}'} | "
                      f"{'n/a' if a is None or b is None else f'{a - b:+.3f}'} |")
-    lines += ["", f"Test images: {after['images_evaluated']} from unseen local routes ({after['data']}, split '{after['split']}')."]
+    lines += ["", f"Test images: {after['images_evaluated']} held out from fine-tuning ({after['data']}, split '{after['split']}')."]
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.with_suffix(".md").write_text("\n".join(lines) + "\n")
