@@ -2,7 +2,9 @@
 
 Status legend: ✅ implemented and tested · 🔧 implemented, needs the team's data/GPU to run for real · ⏳ team action
 
-Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorch 2.15, Streamlit 1.68 — `pytest`: 71 passed.
+*Last updated 12 December 2026. Measured results: [RESULTS_LOG.md](RESULTS_LOG.md).*
+
+Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorch 2.15, Streamlit 1.68 — `pytest`: 80 passed. Training and evaluation: Google Colab, Tesla T4.
 
 ## Dataset (spec §5)
 | Requirement | Status | Where |
@@ -14,24 +16,26 @@ Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorc
 | Statistics report + charts + labelled sample grid | ✅ | `dataset_report.*`, `class_distribution.png`, `samples_train.jpg` |
 | ~15% validation hold-out (official test has no labels) | ✅ | stratified per country, seeded |
 | Local workflow: frame extraction, CVAT/Roboflow YOLO export, validation, route-wise 70/30 split, no leakage | ✅ | `roadscan/datasets/local.py`, `prepare_local.py` |
-| Record and annotate the Islamabad set | ⏳ | team |
+| UK potholes dataset (Mendeley, CC BY 4.0): download, convert to D40, exclude/report invalid labels, clip overhanging boxes, mix with RDD2022 replay | ✅ used | `training/prepare_uk_potholes.py`, `roadscan/datasets/uk_potholes.py` |
+| Islamabad street-level sequences (Mapillary, CC BY-SA 4.0): find, download, real GPS, attribution, stitched video | ✅ used (4 drives) | `training/download_mapillary.py`, `roadscan/datasets/mapillary.py` |
+| Record and annotate the Islamabad set | ⏳ | team (Mapillary frames on Drive can be annotated) |
 
 ## Models (§6, §7)
 | Requirement | Status | Where |
 |---|---|---|
-| YOLO11n and YOLO11s training from COCO weights (downloaded once), imgsz 640, configurable batch/epochs, augmentation, early stopping, checkpoints, resume, OOM advice, CPU guard | ✅ (smoke-trained on synthetic data) / 🔧 real training | `training/train_yolo.py` |
+| YOLO11n and YOLO11s training from COCO weights (downloaded once), imgsz 640, configurable batch/epochs, optimizer and warm-up, augmentation, early stopping, checkpoints, resume, OOM advice, CPU guard | ✅ trained on RDD2022 (100 epochs each) | `training/train_yolo.py` |
 | Saved: best/last, args, metrics CSV, confusion matrix, PR curves, plots, summary JSON | ✅ | Ultralytics run folder + `training_summary.json` |
-| Compare n vs s: P, R, F1, mAP50, mAP50-95, speed, size | ✅ / 🔧 | `evaluate.py`, `compare_models.py` |
-| Domain gap: RDD2022 model vs fine-tuned model on the same unseen local routes | ✅ / 🔧 | `domain_gap.py` (refuses mismatched data) |
-| Faster R-CNN baseline (pretrained backbone, new 4+1 head, subset, same evaluation) | ✅ / 🔧 | `roadscan/models/faster_rcnn.py`, `train_faster_rcnn.py` |
+| Compare n vs s: P, R, F1, mAP50, mAP50-95, speed, size | ✅ measured: YOLO11s chosen | `evaluate.py`, `compare_models.py` |
+| Domain gap: RDD2022 model vs fine-tuned model on the same held-out data | ✅ measured on UK photos (0.285 → 0.510 mAP50); Islamabad 🔧 | `domain_gap.py` (refuses mismatched data) |
+| Faster R-CNN baseline (pretrained backbone, new 4+1 head, subset, same evaluation) | ✅ trained (3,000 images, 12 epochs) and evaluated | `roadscan/models/faster_rcnn.py`, `train_faster_rcnn.py` |
 | Weights kept out of Git | ✅ | `.gitignore`, `weights/README.md` |
-| Train on RDD2022 with a GPU | ⏳ | Colab notebook |
+| Train on RDD2022 with a GPU | ✅ done | Colab notebook |
 
 ## Inference (§8–§10)
 | Requirement | Status |
 |---|---|
 | Video metadata (fps, resolution, duration, codec, creation time), frame sampling, resizing, timestamps, corrupted-frame skipping, unsupported-format errors | ✅ `pipeline/video_reader.py` |
-| Configurable CLAHE + bilateral (small kernel), road ROI below horizon, original-vs-processed comparison | ✅ `pipeline/preprocessing.py`, app preview |
+| Configurable CLAHE + bilateral (small kernel), road ROI below horizon, original-vs-processed comparison; `--no-enhance` for raw frames (as in training) | ✅ `pipeline/preprocessing.py`, app preview |
 | Detection objects with frame, timestamp, class id/name, confidence, box; conf/IoU thresholds; ROI filtering; GPU/CPU | ✅ `models/detector.py`, `pipeline/detection_pipeline.py` |
 | Clear "model not trained/not found"; never substitutes COCO/random detections | ✅ tested |
 | ByteTrack via Ultralytics; persistent IDs; class consistency; history; first/last seen; largest box; occlusion | ✅ `models/tracker.py` |
