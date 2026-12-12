@@ -27,7 +27,9 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 
 ## Project status
 
-*Last updated: 12 December 2026. Full numbers: [docs/RESULTS_LOG.md](docs/RESULTS_LOG.md). Raw evaluation files and figures: [docs/results/](docs/results/).*
+**Final status (v1.0, 12 December 2026).** The project is complete as submitted; the items marked ❌ below were not achieved within the project time and are listed honestly with the evidence we have.
+
+*Full numbers: [docs/RESULTS_LOG.md](docs/RESULTS_LOG.md). Raw evaluation files and figures: [docs/results/](docs/results/).*
 
 | Part | State |
 |---|---|
@@ -38,8 +40,9 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 | Model evaluation and comparison | ✅ done: **YOLO11s chosen** |
 | UK potholes fine-tuning (CC BY 4.0) | ✅ done: UK pothole mAP50 0.285 → 0.510; RDD2022 mAP50 0.596 → 0.566 |
 | Mapillary Islamabad sequences (CC BY-SA 4.0, real GPS) | ✅ 4 drives analysed end to end with GPS and map, at 24–26 FPS |
-| Islamabad annotations (team) | ⏳ needed for local fine-tuning and for counting and severity accuracy |
-| Camera calibration | 🔧 approximate calibration for one Islamabad drive (Cell 12); ⏳ your own dashcam still needed for the severity target |
+| Islamabad annotations | ❌ not done: no locally labelled training set, so no Islamabad fine-tuning (future work) |
+| Independent video check (Islamabad drive 7Awv) | ✅ partial: 43 of 1,000 frames reviewed by a team member without RoadScan output (RESULTS_LOG §13) |
+| Camera calibration | ✅ approximate calibration for one Islamabad drive (`config/calibration_mly7Awv.yaml`, about ±30% length error); ❌ no measured calibration of a team dashcam |
 | Pakistan pothole test set (Zenodo, CC BY 4.0) | ✅ run: pothole mAP50 0.105 (YOLO11s), 0.178 (UK run 2); large domain gap |
 
 ### Detection results (RDD2022 validation, 3,877 images; `training/evaluate.py`, F1 at conf 0.25)
@@ -61,10 +64,12 @@ YOLO11s AP50 by class: D00 0.613 · D10 0.583 · D20 0.666 · D40 0.524.
 | mAP50 ≥ 0.50 | ✅ met: 0.596 |
 | F1 ≥ 0.60 | ✅ met: 0.604 |
 | ≥ 20 FPS | ✅ met: detector 80.7 FPS; full pipeline 24–26 FPS on 720p/960p video (T4, no enhancement) |
-| Counting accuracy within ±15% | ⏳ partial check only (43 frames reviewed): 2 of 3 matched, 1 double count, 1 miss, see RESULTS_LOG §13; full-video count needed |
-| Severity agreement ≥ 70% | ⏳ partial check: 1 of 2 matched pairs agree (50%), too few to judge; see RESULTS_LOG §13 |
+| Counting accuracy within ±15% | ❌ not demonstrated. Partial check (43 frames): 3 vs 3 counted, but only 2 matched, with 1 double count and 1 miss (precision and recall 0.67). A full-video reference is needed. |
+| Severity agreement ≥ 70% | ❌ not demonstrated: 1 of 2 matched pairs agree (50%), all within one grade; far too few pairs to judge |
 
 ### Known gaps
+
+- **Video counting at 1 photo per second:** on the Mapillary drive one long damaged section was split into two defects, and a crack visible in only about 3 photos was missed. Real 30 fps dashcam video should track better, but this was not tested.
 
 - **Domain gap:** YOLO11s scores pothole AP50 0.285 on UK phone photos, against 0.524 on RDD2022. UK fine-tuning raises it to 0.510 but costs some RDD2022 accuracy, so YOLO11s stays the main model (details in the results log).
 - **Speed:** the CLAHE/bilateral enhancement step is slow on Colab's CPU (8.9 FPS on 1080p video). The model was trained without it, so run `analyze --no-enhance` for real-time use.
@@ -552,7 +557,7 @@ The tests use small **synthetic** inputs (generated road images and videos, a sy
 
 ## Limitations
 
-- **No trained weights are included yet**; detection quality depends entirely on the team's training runs.
+- Detection quality on Pakistani roads is limited (see Known gaps); the included weights were trained on RDD2022 (Japan, India, Czech Republic, United States).
 - Thin, low-contrast cracks are easily confused with shadows, lane paint and tar seams. Potholes look different when wet, shaded or distant.
 - RDD2022 has **no Pakistani roads**: a domain gap is expected, and the local set is small.
 - Class imbalance: far fewer potholes than cracks in RDD2022.
@@ -563,6 +568,9 @@ The tests use small **synthetic** inputs (generated road images and videos, a sy
 
 ## Future improvements
 
+- Record and label local Islamabad dashcam video (Roboflow export → Cell 7) and fine-tune on it; this is the single most important next step.
+- A full independent count and severity grading of a complete drive, to test the ±15% counting and ≥ 70% severity targets properly.
+- Measured calibration (lane width and camera height) of the team's own dashcam.
 - Segment Anything (SAM) masks prompted by YOLO boxes for pixel-accurate damage area (stretch goal).
 - ONNX export (`training/export_onnx.py`) for faster CPU inference (stretch goal).
 - Automatic horizon / lane detection to replace manual calibration.

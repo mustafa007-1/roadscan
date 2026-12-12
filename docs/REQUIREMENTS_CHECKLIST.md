@@ -1,6 +1,6 @@
 # RoadScan requirements checklist
 
-Status legend: ✅ implemented and tested · 🔧 implemented, needs the team's data/GPU to run for real · ⏳ team action
+Final status v1.0 (12 December 2026). Status legend: ❌ not achieved in the project time · ✅ implemented and tested · 🔧 implemented, needs the team's data/GPU to run for real · ⏳ team action
 
 *Last updated 12 December 2026. Measured results: [RESULTS_LOG.md](RESULTS_LOG.md).*
 
@@ -19,7 +19,7 @@ Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorc
 | UK potholes dataset (Mendeley, CC BY 4.0): download, convert to D40, exclude/report invalid labels, clip overhanging boxes, mix with RDD2022 replay | ✅ used | `training/prepare_uk_potholes.py`, `roadscan/datasets/uk_potholes.py` |
 | Islamabad street-level sequences (Mapillary, CC BY-SA 4.0): find, download, real GPS, attribution, stitched video | ✅ used (4 drives) | `training/download_mapillary.py`, `roadscan/datasets/mapillary.py` |
 | Pakistan road-anomaly dataset (Zenodo, CC BY 4.0): pothole class extracted as a D40 test set; refuses to guess class ids | ✅ run: pothole mAP50 0.105 → 0.178 with UK fine-tuning | `training/prepare_pk_potholes.py`, `roadscan/datasets/yolo_subset.py` |
-| Record and annotate the Islamabad set | ⏳ | team (Mapillary frames on Drive can be annotated) |
+| Record and annotate the Islamabad set | ❌ not done (future work) | Mapillary frames on Drive can be annotated |
 
 ## Models (§6, §7)
 | Requirement | Status | Where |
@@ -54,7 +54,7 @@ Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorc
 | NOT MEASURED with reason; never an invented grade | ✅ tested |
 | Colour scheme green / orange / red / grey dashed | ✅ |
 | Approximate calibration of one Islamabad Mapillary drive (assumptions recorded in the file) | 🔧 `config/calibration_mly7Awv.yaml`, Cell 12 |
-| Calibrate the team's dashcam | ⏳ |
+| Calibrate the team's dashcam | ❌ not done; approximate Mapillary calibration used instead |
 
 ## GPS (§12)
 | Requirement | Status |
@@ -79,8 +79,8 @@ Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorc
 | Performance: FPS, time, model size, GPU memory | ✅ |
 | Detection metrics on RDD2022 val (3 models) | ✅ YOLO11s F1 0.604, mAP50 0.596 |
 | Pipeline speed | ✅ detector 80.7 FPS; full pipeline 24–26 FPS (T4, `--no-enhance`) |
-| Counting accuracy | ⏳ partial independent check on 43 frames of Islamabad 7Awv (RESULTS_LOG §13); full-video reference needed |
-| Severity agreement | ⏳ approximate calibration done; 2 matched pairs, 1 agrees (RESULTS_LOG §13); more labels needed |
+| Counting accuracy | ❌ target not demonstrated; partial independent check on 43 frames: 2/3 matched, 1 double count, 1 miss (RESULTS_LOG §13) |
+| Severity agreement | ❌ target not demonstrated; 1 of 2 matched pairs agree (RESULTS_LOG §13) |
 
 ## Stretch goals
 | SAM masks | not started |

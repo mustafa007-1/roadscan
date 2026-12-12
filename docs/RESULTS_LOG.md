@@ -2,7 +2,20 @@
 
 Running record of every training run and evaluation, kept for the final report.
 All numbers are copied from the actual Colab output; nothing is estimated.
-Items still open are listed under section 7.
+
+## Final summary (v1.0, 12 December 2026)
+
+| Proposal target | Result | Met? |
+|---|---|---|
+| mAP50 ≥ 0.50 | 0.596 (YOLO11s, RDD2022 val) | ✅ |
+| F1 ≥ 0.60 | 0.604 at conf 0.25 | ✅ |
+| ≥ 20 FPS | detector 80.7 FPS; full pipeline 24–26 FPS (T4, `--no-enhance`) | ✅ |
+| Counting within ±15% | partial check on 43 frames only: 2 of 3 matched, 1 double count, 1 miss (§13) | ❌ not demonstrated |
+| Severity agreement ≥ 70% | 1 of 2 matched pairs (§13) | ❌ not demonstrated |
+
+Other findings: UK fine-tuning raises UK pothole mAP50 from 0.285 to 0.510 (§8); on Pakistani
+pothole photos the model reaches only 0.105–0.178 mAP50 (§12), so locally labelled data is the
+main missing piece. Section 7 lists the targets as they stood before the video check.
 
 ## 1. Dataset (RDD2022 subset)
 
