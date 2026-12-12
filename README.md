@@ -29,14 +29,15 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 | Part | State |
 |---|---|
 | Code for every stage (data → training → inference → severity → GPS → reports → map → app) | ✅ implemented |
-| Automated tests (80 unit + integration tests, incl. all 6 app pages and the real Ultralytics/ByteTrack path) | ✅ passing (`pytest`) |
+| Automated tests (83 unit + integration tests, incl. all 6 app pages and the real Ultralytics/ByteTrack path) | ✅ passing (`pytest`) |
 | End-to-end pipeline through YOLO11 + ByteTrack | ✅ verified on a synthetic test video (3 of 3 potholes counted once each) |
 | RDD2022 training: YOLO11n, YOLO11s, Faster R-CNN baseline | ✅ done (Colab T4) |
 | Model evaluation and comparison | ✅ done: **YOLO11s chosen** |
 | UK potholes fine-tuning (CC BY 4.0) | ✅ done: UK pothole mAP50 0.285 → 0.510; RDD2022 mAP50 0.596 → 0.566 |
 | Mapillary Islamabad sequences (CC BY-SA 4.0, real GPS) | ✅ 4 drives analysed end to end with GPS and map, at 24–26 FPS |
 | Islamabad annotations (team) | ⏳ needed for local fine-tuning and for counting and severity accuracy |
-| Camera calibration | ⏳ needed for severity; until then severity is reported as NOT MEASURED |
+| Camera calibration | 🔧 approximate calibration for one Islamabad drive (Cell 12); ⏳ your own dashcam still needed for the severity target |
+| Pakistan pothole test set (Zenodo, CC BY 4.0) | 🔧 ready to run (Cell 11) |
 
 ### Detection results (RDD2022 validation, 3,877 images; `training/evaluate.py`, F1 at conf 0.25)
 
@@ -242,6 +243,24 @@ The stitched video plays one frame per median capture interval, so video time ro
 matches real time. Photos are metres apart, so tracks are confirmed after 2 frames
 instead of 5. Frames are named `<route>__NNNNN.jpg`, so after annotation they go through
 `prepare_local.py` with each sequence treated as one route.
+
+**Pakistan road anomalies** - pothole images collected in Pakistan with mobile and
+surveillance cameras (*Comprehensive Dataset for Detecting Road Anomalies in Diverse
+Real-World Situations*, Quaid-e-Awam University of Engineering, Science and Technology,
+Zenodo 13832363, **CC BY 4.0**). Only the pothole class is used, mapped to D40, as a
+**test set** for transfer to Pakistani roads (notebook Cell 11).
+
+```bash
+python training/prepare_pk_potholes.py download --out data/raw/pk_anomaly
+python training/prepare_pk_potholes.py convert --src data/raw/pk_anomaly/extracted --out data/processed/pk_potholes
+```
+
+**Approximate calibration for an Islamabad drive** - `config/calibration_mly7Awv.yaml`
+was made from frame 400 of Mapillary sequence 7Awv by marking the dashed lane lines.
+The stretch length (5.7 lane widths) relies on an assumed phone focal length, and the
+3.65 m lane width is assumed, so lengths may be off by about ±30%. It lets the
+pipeline produce severity grades on real Islamabad footage (Cell 12). It is **not** a
+substitute for calibrating your own dashcam.
 
 ## Dataset preparation
 
@@ -474,7 +493,7 @@ The environment variable `ROADSCAN_OUTPUTS_DIR` overrides `output.outputs_dir`.
 ## Testing
 
 ```bash
-pytest            # 80 tests, about 25 s on a laptop CPU
+pytest            # 83 tests, about 25 s on a laptop CPU
 ```
 
 Covered: VOC→YOLO conversion and annotation validation (clipping, zero-area boxes, unknown classes, broken XML, corrupted/missing images); route-wise splitting without leakage; model loading, refusal of COCO-class weights and missing weights; the real Ultralytics + ByteTrack path; video reading (metadata, sampling, corrupted and unsupported files); preprocessing; track IDs, five-frame confirmation and once-only counting; severity grading and every NOT MEASURED reason; calibration math, save/load and rescaling; GPS parsing (CSV/GPX), drift and accuracy filters, interpolation and gaps; CSV and summary generation; map generation; interrupted runs; detection metrics; counting/severity evaluation; and Streamlit start-up plus every page.

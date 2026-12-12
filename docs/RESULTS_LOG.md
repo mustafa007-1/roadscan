@@ -289,3 +289,14 @@ Spot checks (by eye, not a measured accuracy):
 Speed: with no enhancement, the full pipeline (decoding, detection, tracking,
 reports, and writing the annotated video to Google Drive) ran at 24–26 FPS on
 720p/960p frames, above the 20 FPS target. The detector step alone ran at 46–56 FPS.
+
+## 11. Next runs prepared (not yet run)
+
+- **Pakistani potholes (Cell 11):** RDD2022 YOLO11s and both UK models evaluated on the
+  pothole images of the Zenodo 13832363 dataset (CC BY 4.0), as a test set only.
+- **Islamabad severity (Cell 12):** sequence 7Awv with the approximate calibration
+  `config/calibration_mly7Awv.yaml`, at conf 0.25 and 0.15.
+- Observation from a spot check: frame 400 of 7Awv clearly shows a long longitudinal
+  crack in the ego lane, yet the whole sequence produced only 2 confirmed defects at
+  conf 0.25. This suggests under-detection on these Islamabad frames: lower thresholds
+  and local labels are worth testing.

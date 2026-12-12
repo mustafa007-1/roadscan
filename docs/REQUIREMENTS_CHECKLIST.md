@@ -4,7 +4,7 @@ Status legend: ✅ implemented and tested · 🔧 implemented, needs the team's 
 
 *Last updated 12 December 2026. Measured results: [RESULTS_LOG.md](RESULTS_LOG.md).*
 
-Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorch 2.15, Streamlit 1.68 — `pytest`: 80 passed. Training and evaluation: Google Colab, Tesla T4.
+Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorch 2.15, Streamlit 1.68 — `pytest`: 83 passed. Training and evaluation: Google Colab, Tesla T4.
 
 ## Dataset (spec §5)
 | Requirement | Status | Where |
@@ -18,6 +18,7 @@ Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorc
 | Local workflow: frame extraction, CVAT/Roboflow YOLO export, validation, route-wise 70/30 split, no leakage | ✅ | `roadscan/datasets/local.py`, `prepare_local.py` |
 | UK potholes dataset (Mendeley, CC BY 4.0): download, convert to D40, exclude/report invalid labels, clip overhanging boxes, mix with RDD2022 replay | ✅ used | `training/prepare_uk_potholes.py`, `roadscan/datasets/uk_potholes.py` |
 | Islamabad street-level sequences (Mapillary, CC BY-SA 4.0): find, download, real GPS, attribution, stitched video | ✅ used (4 drives) | `training/download_mapillary.py`, `roadscan/datasets/mapillary.py` |
+| Pakistan road-anomaly dataset (Zenodo, CC BY 4.0): pothole class extracted as a D40 test set; refuses to guess class ids | 🔧 ready (Cell 11) | `training/prepare_pk_potholes.py`, `roadscan/datasets/yolo_subset.py` |
 | Record and annotate the Islamabad set | ⏳ | team (Mapillary frames on Drive can be annotated) |
 
 ## Models (§6, §7)
@@ -52,6 +53,7 @@ Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorc
 | Configurable, documented experimental thresholds | ✅ `config/severity.yaml` |
 | NOT MEASURED with reason; never an invented grade | ✅ tested |
 | Colour scheme green / orange / red / grey dashed | ✅ |
+| Approximate calibration of one Islamabad Mapillary drive (assumptions recorded in the file) | 🔧 `config/calibration_mly7Awv.yaml`, Cell 12 |
 | Calibrate the team's dashcam | ⏳ |
 
 ## GPS (§12)

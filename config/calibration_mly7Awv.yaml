@@ -1,0 +1,22 @@
+# RoadScan camera calibration (created by training/calibrate.py). Reuse for the same camera mounting.
+calibrated: true
+image_size:
+- 1280
+- 960
+src_points:
+- - 432.0
+  - 562.0
+- - 856.0
+  - 562.0
+- - 686.0
+  - 475.0
+- - 569.0
+  - 475.0
+quad_length_lw: 5.7
+lane_width_m: 3.65
+horizon_y: 442
+notes: APPROXIMATE - Mapillary sequence 7AwvynbMijKP0SetJzxGFs (Islamabad, Jul 2025),
+  frame 400 resized to 1280x960. Points picked by eye on the dashed lane lines. Stretch
+  length 5.7 lane widths estimated from the image geometry with an ASSUMED phone focal
+  length (~70 deg horizontal FOV); lane width 3.65 m ASSUMED. Expect roughly +/-30%
+  error in lengths. Valid only for this sequence's camera.
