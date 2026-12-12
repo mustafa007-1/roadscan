@@ -1,0 +1,92 @@
+{
+  "name": "rdd_y11s",
+  "model_type": "yolo",
+  "weights": "/content/drive/MyDrive/RoadScan/weights/roadscan_yolo11s.pt",
+  "data": "/content/roadscan/data/processed/rdd2022_yolo/rdd2022.yaml",
+  "split": "val",
+  "evaluated": "2026-12-11T05:53:21",
+  "images_evaluated": 3877,
+  "unreadable_images": [],
+  "metrics": {
+    "images": 3877,
+    "map50": 0.5964166904228542,
+    "map50_95": 0.288295453033294,
+    "ap50_per_class": {
+      "D00": 0.6134034398795991,
+      "D10": 0.582690300501628,
+      "D20": 0.6656588567326152,
+      "D40": 0.5239141645775743
+    },
+    "ap50_95_per_class": {
+      "D00": 0.3297301799267843,
+      "D10": 0.25944210282677227,
+      "D20": 0.34367384787671096,
+      "D40": 0.22033568150290841
+    },
+    "at_conf": {
+      "precision": 0.6515248453828109,
+      "recall": 0.562822402358143,
+      "f1": 0.6039339725214985,
+      "tp": 3055,
+      "fp": 1634,
+      "fn": 2373,
+      "gt": 5428,
+      "conf": 0.25,
+      "iou": 0.5,
+      "per_class": {
+        "D00": {
+          "precision": 0.6253854059609455,
+          "recall": 0.5876388218252052,
+          "f1": 0.6059248195170526,
+          "tp": 1217,
+          "fp": 729,
+          "fn": 854,
+          "gt": 2071
+        },
+        "D10": {
+          "precision": 0.6307531380753139,
+          "recall": 0.5303430079155673,
+          "f1": 0.5762064022933588,
+          "tp": 603,
+          "fp": 353,
+          "fn": 534,
+          "gt": 1137
+        },
+        "D20": {
+          "precision": 0.7029702970297029,
+          "recall": 0.6151624548736462,
+          "f1": 0.6561417019638043,
+          "tp": 852,
+          "fp": 360,
+          "fn": 533,
+          "gt": 1385
+        },
+        "D40": {
+          "precision": 0.6660869565217391,
+          "recall": 0.45868263473053894,
+          "f1": 0.5432624113475178,
+          "tp": 383,
+          "fp": 192,
+          "fn": 452,
+          "gt": 835
+        }
+      }
+    },
+    "best_f1": {
+      "f1": 0.6039339725214985,
+      "conf": 0.25,
+      "precision": 0.6515248453828109,
+      "recall": 0.562822402358143
+    },
+    "classes_without_ground_truth": []
+  },
+  "speed": {
+    "device": "Tesla T4",
+    "mean_ms_per_image": 12.39,
+    "fps": 80.7,
+    "note": "end-to-end predict() time per image incl. pre/post-processing, first 5 images excluded"
+  },
+  "model_size_mb": 19.19,
+  "parameters": 9429340,
+  "peak_gpu_memory_mb": 115.6
+}

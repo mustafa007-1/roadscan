@@ -1,0 +1,36 @@
+{
+  "before": "docs/results/eval/y11s_on_uk_val.json",
+  "after": "docs/results/eval/uk_ft2_on_uk_val.json",
+  "rows": [
+    {
+      "metric": "precision",
+      "before": 0.37267080745341613,
+      "after": 0.5603864734299517,
+      "delta": 0.1877156659765356
+    },
+    {
+      "metric": "recall",
+      "before": 0.29411764705882354,
+      "after": 0.5686274509803921,
+      "delta": 0.2745098039215686
+    },
+    {
+      "metric": "f1",
+      "before": 0.32876712328767127,
+      "after": 0.5644768856447688,
+      "delta": 0.23570976235709756
+    },
+    {
+      "metric": "map50",
+      "before": 0.28544943545914614,
+      "after": 0.5104608073521599,
+      "delta": 0.2250113718930138
+    },
+    {
+      "metric": "map50_95",
+      "before": 0.14168499117659425,
+      "after": 0.3128490083687713,
+      "delta": 0.17116401719217703
+    }
+  ]
+}

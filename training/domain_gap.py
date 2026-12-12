@@ -23,6 +23,7 @@ def main() -> int:
     p.add_argument("--before", required=True, help="eval JSON of the RDD2022-trained model on the local test split")
     p.add_argument("--after", required=True, help="eval JSON of the locally fine-tuned model on the same split")
     p.add_argument("--out", default="runs/eval/domain_gap")
+    p.add_argument("--title", default="Domain gap: RDD2022-only vs fine-tuned", help="chart title")
     args = p.parse_args()
     before, after = (json.loads(Path(f).read_text()) for f in (args.before, args.after))
     if (before["data"], before["split"]) != (after["data"], after["split"]):
@@ -32,7 +33,7 @@ def main() -> int:
     def get(r, k, sub):
         return r["metrics"][sub][k] if sub else r["metrics"][k]
 
-    rows, lines = [], ["| Metric | RDD2022 only | Fine-tuned locally | Change |", "|---|---:|---:|---:|"]
+    rows, lines = [], ["| Metric | RDD2022 only | Fine-tuned | Change |", "|---|---:|---:|---:|"]
     for k, sub in keys:
         b, a = get(before, k, sub), get(after, k, sub)
         delta = None if a is None or b is None else a - b
@@ -49,8 +50,8 @@ def main() -> int:
     out.with_suffix(".md").write_text("\n".join(lines) + "\n")
     out.with_suffix(".json").write_text(json.dumps({"before": args.before, "after": args.after, "rows": rows}, indent=2))
     charts.save(charts.metric_comparison([{"model": "RDD2022 only", **{r["metric"]: r["before"] for r in rows}},
-                                          {"model": "fine-tuned locally", **{r["metric"]: r["after"] for r in rows}}],
-                                         ["precision", "recall", "f1", "map50", "map50_95"], "Domain gap on Islamabad test routes"),
+                                          {"model": "fine-tuned", **{r["metric"]: r["after"] for r in rows}}],
+                                         ["precision", "recall", "f1", "map50", "map50_95"], args.title),
                 out.with_suffix(".png"))
     print("\n".join(lines))
     return 0

@@ -18,5 +18,20 @@ python -m roadscan check-model weights/roadscan_yolo11s.pt
 A COCO-pretrained file is reported as `wrong classes` and is refused: RoadScan never
 substitutes generic detections for road damage.
 
-To share trained weights within the team, use Google Drive or a GitHub *Release*
-attachment instead of committing them.
+## Download the trained models
+
+The trained models are attached to the [v1.0 release](https://github.com/mustafa007-1/roadscan/releases/tag/v1.0):
+
+| File | Model | Use |
+|---|---|---|
+| `roadscan_yolo11s.pt` | YOLO11s trained on RDD2022 (main model; F1 0.604, mAP50 0.596) | default for the app and `analyze` |
+| `roadscan_yolo11s_uk2.pt` (optional) | the same model fine-tuned on UK potholes (run 2) | domain-adaptation experiment |
+
+```bash
+mkdir -p weights
+curl -L -o weights/roadscan_yolo11s.pt https://github.com/mustafa007-1/roadscan/releases/download/v1.0/roadscan_yolo11s.pt
+python -m roadscan check-model weights/roadscan_yolo11s.pt
+```
+
+Licences: the models were trained with Ultralytics YOLO11 (AGPL-3.0) on RDD2022 (CC BY-SA 4.0);
+the UK model also on the UK potholes dataset (CC BY 4.0).

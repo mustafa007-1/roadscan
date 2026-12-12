@@ -24,7 +24,7 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 
 ## Project status
 
-*Last updated: 12 December 2026. Full numbers: [docs/RESULTS_LOG.md](docs/RESULTS_LOG.md).*
+*Last updated: 12 December 2026. Full numbers: [docs/RESULTS_LOG.md](docs/RESULTS_LOG.md). Raw evaluation files and figures: [docs/results/](docs/results/).*
 
 | Part | State |
 |---|---|
@@ -67,7 +67,8 @@ YOLO11s AP50 by class: D00 0.613 · D10 0.583 · D20 0.666 · D40 0.524.
 - **Speed:** the CLAHE/bilateral enhancement step is slow on Colab's CPU (8.9 FPS on 1080p video). The model was trained without it, so run `analyze --no-enhance` for real-time use.
 - **Pakistani roads:** on 1,136 pothole images from Pakistan, YOLO11s reaches only 0.105 pothole mAP50 (recall 0.08). Locally labelled data is needed.
 - **Potholes (D40)** are the weakest class: fewest training examples, widest variety.
-- **Trained weights are not in this repository** (they are too large). They are on the team Drive at `RoadScan/weights/`. Copy `roadscan_yolo11s.pt` to `weights/` to run the app locally. Without it, the app shows "Model not trained / not found" and processes nothing. RoadScan never substitutes COCO detections or invented boxes.
+- **Trained weights are not in the Git history** (they are binary files). Download `roadscan_yolo11s.pt` from the [v1.0 release](https://github.com/mustafa007-1/roadscan/releases/tag/v1.0) into `weights/` to run the app locally:
+  `curl -L -o weights/roadscan_yolo11s.pt https://github.com/mustafa007-1/roadscan/releases/download/v1.0/roadscan_yolo11s.pt`. Without it, the app shows "Model not trained / not found" and processes nothing. RoadScan never substitutes COCO detections or invented boxes.
 
 ---
 
@@ -189,7 +190,7 @@ pytest                               # all tests should pass
 
 ### Model weights
 
-Trained weights are not in Git. Put them in `weights/` — default `weights/roadscan_yolo11s.pt` (`config/settings.yaml → detector.weights`). See [`weights/README.md`](weights/README.md). Check any file with:
+Trained weights are not in Git: download them from the [v1.0 release](https://github.com/mustafa007-1/roadscan/releases/tag/v1.0) and put them in `weights/` — default `weights/roadscan_yolo11s.pt` (`config/settings.yaml → detector.weights`). See [`weights/README.md`](weights/README.md). Check any file with:
 
 ```bash
 python -m roadscan check-model weights/roadscan_yolo11s.pt

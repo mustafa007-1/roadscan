@@ -1,0 +1,96 @@
+{
+  "name": "y11s_on_pk",
+  "model_type": "yolo",
+  "weights": "/content/drive/MyDrive/RoadScan/weights/roadscan_yolo11s.pt",
+  "data": "/content/roadscan/data/processed/pk_potholes/subset.yaml",
+  "split": "val",
+  "evaluated": "2026-12-12T09:43:13",
+  "images_evaluated": 1136,
+  "unreadable_images": [],
+  "metrics": {
+    "images": 1136,
+    "map50": 0.1053559090887615,
+    "map50_95": 0.0329116803788292,
+    "ap50_per_class": {
+      "D00": null,
+      "D10": null,
+      "D20": null,
+      "D40": 0.1053559090887615
+    },
+    "ap50_95_per_class": {
+      "D00": null,
+      "D10": null,
+      "D20": null,
+      "D40": 0.0329116803788292
+    },
+    "at_conf": {
+      "precision": 0.47586206896551725,
+      "recall": 0.08238805970149254,
+      "f1": 0.14045801526717558,
+      "tp": 138,
+      "fp": 152,
+      "fn": 1537,
+      "gt": 1675,
+      "conf": 0.25,
+      "iou": 0.5,
+      "per_class": {
+        "D00": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "gt": 0
+        },
+        "D10": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 1,
+          "fn": 0,
+          "gt": 0
+        },
+        "D20": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 5,
+          "fn": 0,
+          "gt": 0
+        },
+        "D40": {
+          "precision": 0.4876325088339223,
+          "recall": 0.08238805970149254,
+          "f1": 0.14096016343207354,
+          "tp": 138,
+          "fp": 145,
+          "fn": 1537,
+          "gt": 1675
+        }
+      }
+    },
+    "best_f1": {
+      "f1": 0.1768813033359193,
+      "conf": 0.05,
+      "precision": 0.25249169435215946,
+      "recall": 0.13611940298507463
+    },
+    "classes_without_ground_truth": [
+      "D00",
+      "D10",
+      "D20"
+    ]
+  },
+  "speed": {
+    "device": "Tesla T4",
+    "mean_ms_per_image": 12.05,
+    "fps": 83.01,
+    "note": "end-to-end predict() time per image incl. pre/post-processing, first 5 images excluded"
+  },
+  "model_size_mb": 19.19,
+  "parameters": 9429340,
+  "peak_gpu_memory_mb": 115.6
+}
