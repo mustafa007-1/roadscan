@@ -18,7 +18,7 @@ Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorc
 | Local workflow: frame extraction, CVAT/Roboflow YOLO export, validation, route-wise 70/30 split, no leakage | ✅ | `roadscan/datasets/local.py`, `prepare_local.py` |
 | UK potholes dataset (Mendeley, CC BY 4.0): download, convert to D40, exclude/report invalid labels, clip overhanging boxes, mix with RDD2022 replay | ✅ used | `training/prepare_uk_potholes.py`, `roadscan/datasets/uk_potholes.py` |
 | Islamabad street-level sequences (Mapillary, CC BY-SA 4.0): find, download, real GPS, attribution, stitched video | ✅ used (4 drives) | `training/download_mapillary.py`, `roadscan/datasets/mapillary.py` |
-| Pakistan road-anomaly dataset (Zenodo, CC BY 4.0): pothole class extracted as a D40 test set; refuses to guess class ids | 🔧 ready (Cell 11) | `training/prepare_pk_potholes.py`, `roadscan/datasets/yolo_subset.py` |
+| Pakistan road-anomaly dataset (Zenodo, CC BY 4.0): pothole class extracted as a D40 test set; refuses to guess class ids | ✅ run: pothole mAP50 0.105 → 0.178 with UK fine-tuning | `training/prepare_pk_potholes.py`, `roadscan/datasets/yolo_subset.py` |
 | Record and annotate the Islamabad set | ⏳ | team (Mapillary frames on Drive can be annotated) |
 
 ## Models (§6, §7)

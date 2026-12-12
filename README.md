@@ -37,7 +37,7 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 | Mapillary Islamabad sequences (CC BY-SA 4.0, real GPS) | ✅ 4 drives analysed end to end with GPS and map, at 24–26 FPS |
 | Islamabad annotations (team) | ⏳ needed for local fine-tuning and for counting and severity accuracy |
 | Camera calibration | 🔧 approximate calibration for one Islamabad drive (Cell 12); ⏳ your own dashcam still needed for the severity target |
-| Pakistan pothole test set (Zenodo, CC BY 4.0) | 🔧 ready to run (Cell 11) |
+| Pakistan pothole test set (Zenodo, CC BY 4.0) | ✅ run: pothole mAP50 0.105 (YOLO11s), 0.178 (UK run 2); large domain gap |
 
 ### Detection results (RDD2022 validation, 3,877 images; `training/evaluate.py`, F1 at conf 0.25)
 
@@ -65,6 +65,7 @@ YOLO11s AP50 by class: D00 0.613 · D10 0.583 · D20 0.666 · D40 0.524.
 
 - **Domain gap:** YOLO11s scores pothole AP50 0.285 on UK phone photos, against 0.524 on RDD2022. UK fine-tuning raises it to 0.510 but costs some RDD2022 accuracy, so YOLO11s stays the main model (details in the results log).
 - **Speed:** the CLAHE/bilateral enhancement step is slow on Colab's CPU (8.9 FPS on 1080p video). The model was trained without it, so run `analyze --no-enhance` for real-time use.
+- **Pakistani roads:** on 1,136 pothole images from Pakistan, YOLO11s reaches only 0.105 pothole mAP50 (recall 0.08). Locally labelled data is needed.
 - **Potholes (D40)** are the weakest class: fewest training examples, widest variety.
 - **Trained weights are not in this repository** (they are too large). They are on the team Drive at `RoadScan/weights/`. Copy `roadscan_yolo11s.pt` to `weights/` to run the app locally. Without it, the app shows "Model not trained / not found" and processes nothing. RoadScan never substitutes COCO detections or invented boxes.
 

@@ -327,4 +327,26 @@ What this run showed, and the fixes made afterwards:
 
 ## 12. Pakistani potholes (Cell 11)
 
-Running: Zenodo 13832363 (CC BY 4.0), pothole images only, test set.
+Data: *Comprehensive Dataset for Detecting Road Anomalies in Diverse Real-World
+Situations*, Zenodo 13832363, CC BY 4.0. It is a Roboflow export with no class-names
+file. Class ids were identified by viewing sample images (0 accident, 1 fighting,
+2 potholes, 3 snatching, 4 car fire); class 2 was used, mapped to D40. That gives
+1,136 images and 1,675 pothole boxes, used as a test set only. Many images carry
+Roboflow augmentations (greyscale, noise, washed-out colour), and some are likely
+augmented copies of the same photo, so this is a harder and less independent test
+than real dashcam footage.
+
+| Model | Precision | Recall | F1 | mAP50 (D40) | mAP50-95 | FPS (T4) |
+|---|---:|---:|---:|---:|---:|---:|
+| YOLO11s (RDD2022 only) | 0.476 | 0.082 | 0.140 | 0.105 | 0.033 | 83.0 |
+| + UK run 1 | 0.520 | 0.130 | 0.207 | 0.140 | 0.041 | 83.2 |
+| + UK run 2 | 0.562 | 0.151 | 0.238 | **0.178** | 0.054 | 79.7 |
+
+Conclusions:
+- Large domain gap on Pakistani potholes: the RDD2022 model finds only about 8% of
+  them (pothole AP50 0.105, against 0.524 on RDD2022 and 0.285 on UK photos).
+- Fine-tuning on another country's potholes (UK) still helps here (+0.07 mAP50,
+  recall 0.08 → 0.15), so extra pothole variety transfers. But all models stay far
+  below the targets on this set.
+- This is the strongest evidence in the project that **locally labelled Pakistani
+  road images are needed** (Cell 7) before RoadScan can be relied on locally.
