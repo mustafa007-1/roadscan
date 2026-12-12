@@ -9,6 +9,9 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 5. writes an **annotated video with a HUD**, a **CSV report** (one row per defect), a **summary** and a **severity-coloured map**,
 6. offers all of this in a six-page **Streamlit** app.
 
+![RoadScan output on an Islamabad drive](docs/examples/islamabad_7Awv/frames_strip.jpg)
+*Confirmed defects on an Islamabad drive (more in [Example outputs](#example-outputs)).*
+
 > RoadScan is a screening aid for road maintenance teams. It does **not** replace certified pavement surveys or engineering judgement. Severity thresholds are experimental heuristics, not validated engineering values.
 
 **Team:** Qasim Mustafa (01-136232-079) · Mustafa Waheed (01-136232-101) · Abdullah Khan (01-136232-085)
@@ -18,7 +21,7 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 
 ## Contents
 
-1. [Project status](#project-status) · 2. [Objectives](#objectives) · 3. [System architecture](#system-architecture) · 4. [Technologies](#technologies) · 5. [Repository structure](#repository-structure) · 6. [Setup](#setup) · 7. [Dataset acquisition](#dataset-acquisition) · 8. [Dataset preparation](#dataset-preparation) · 9. [Annotation instructions](#annotation-instructions-local-islamabad-set) · 10. [Model training](#model-training) · 11. [Domain adaptation](#domain-adaptation) · 12. [Faster R-CNN baseline](#faster-r-cnn-baseline) · 13. [Video inference](#video-inference) · 14. [GPS preparation](#gps-preparation) · 15. [Camera calibration](#camera-calibration) · 16. [Severity assessment](#severity-assessment) · 17. [Streamlit app](#streamlit-app) · 18. [Evaluation methodology](#evaluation-methodology) · 19. [Configuration](#configuration) · 20. [Testing](#testing) · 21. [Limitations](#limitations) · 22. [Future improvements](#future-improvements) · 23. [References](#references)
+1. [Project status](#project-status) · 2. [Objectives](#objectives) · 3. [System architecture](#system-architecture) · 4. [Technologies](#technologies) · 5. [Repository structure](#repository-structure) · 6. [Setup](#setup) · 7. [Dataset acquisition](#dataset-acquisition) · 8. [Dataset preparation](#dataset-preparation) · 9. [Annotation instructions](#annotation-instructions-local-islamabad-set) · 10. [Model training](#model-training) · 11. [Domain adaptation](#domain-adaptation) · 12. [Faster R-CNN baseline](#faster-r-cnn-baseline) · 13. [Video inference](#video-inference) · 14. [Example outputs](#example-outputs) · 15. [GPS preparation](#gps-preparation) · 16. [Camera calibration](#camera-calibration) · 17. [Severity assessment](#severity-assessment) · 18. [Streamlit app](#streamlit-app) · 19. [Evaluation methodology](#evaluation-methodology) · 20. [Configuration](#configuration) · 21. [Testing](#testing) · 22. [Limitations](#limitations) · 23. [Future improvements](#future-improvements) · 24. [References](#references)
 
 ---
 
@@ -384,6 +387,49 @@ Outputs, named `<video>_<timestamp>` (the *run ID*):
 **Counting rule.** A ByteTrack track becomes a defect (and gets its `defect_id`) the moment it has been seen in `tracking.min_track_frames` (= 5) processed frames. That is the only place a defect is counted, so it is counted exactly once. Tracks that never reach five frames (shadows, lane paint, tar seams, flicker) are drawn grey and dashed, listed in `tracks.csv`, and never counted. The class of a defect is the confidence-weighted majority over its history, and its consistency is reported.
 
 **Robustness.** Unsupported formats, corrupted videos and missing files give clear errors. Unreadable frames are skipped and counted. If processing is interrupted (Ctrl+C, or the app stopping), the frames processed so far are still written out with `status: interrupted`.
+
+---
+
+## Example outputs
+
+Real outputs from the trained YOLO11s model, copied from the team's Colab runs into [`docs/examples/`](docs/examples/). The Islamabad drive is Mapillary sequence `7AwvynbMijKP0SetJzxGFs` (1,000 photos stitched into a 1 fps video, 1280×960), analysed with the approximate calibration `config/calibration_mly7Awv.yaml`, the sparse tracker settings and `--no-enhance` at 25.7 FPS on a T4.
+
+**Annotated frames** (boxes from the run's `defects.csv`, drawn in the same style as the annotated video: orange = MEDIUM, red = HIGH):
+
+<table>
+<tr>
+<td><img src="docs/examples/islamabad_7Awv/frame_defect1.jpg" width="300"><br>#1 longitudinal crack (D00), MEDIUM</td>
+<td><img src="docs/examples/islamabad_7Awv/frame_defect2.jpg" width="300"><br>#2 longitudinal crack (D00), HIGH</td>
+<td><img src="docs/examples/islamabad_7Awv/frame_defect3.jpg" width="300"><br>#3 alligator crack (D20), HIGH</td>
+</tr>
+<tr>
+<td><img src="docs/examples/islamabad_7Awv/crops/defect_0001.jpg" width="200"></td>
+<td><img src="docs/examples/islamabad_7Awv/crops/defect_0002.jpg" width="200"></td>
+<td><img src="docs/examples/islamabad_7Awv/crops/defect_0003.jpg" width="300"></td>
+</tr>
+</table>
+
+The second row shows the crops the severity was measured on (`<run>_crops/`).
+
+**Defect map.** Every defect has a GPS position, so the run writes a Folium map. The preview below compares the default threshold (conf 0.25, 3 defects) with a lower one (conf 0.15, 8 defects):
+
+![Defects on the Islamabad route](docs/examples/islamabad_7Awv/map_preview.png)
+
+Interactive maps: [conf 0.25](https://htmlpreview.github.io/?https://github.com/mustafa007-1/roadscan/blob/main/docs/examples/islamabad_7Awv/map.html) · [conf 0.15](https://htmlpreview.github.io/?https://github.com/mustafa007-1/roadscan/blob/main/docs/examples/islamabad_7Awv/conf015/map.html) (or download the `.html` and open it in a browser).
+
+**Defects CSV** ([full file](docs/examples/islamabad_7Awv/defects.csv), selected columns):
+
+| defect_id | track_id | class | confidence | severity | severity_reason (short) | frame | latitude | longitude |
+|---:|---:|---|---:|---|---|---:|---:|---:|
+| 1 | 36 | D00 Longitudinal crack | 0.581 | MEDIUM | crack width below resolution; length used | 481 | 33.61442 | 73.12477 |
+| 2 | 74 | D00 Longitudinal crack | 0.584 | HIGH | box clipped at 8 lane widths; box extent used | 609 | 33.59781 | 73.13732 |
+| 3 | 80 | D20 Alligator crack | 0.589 | HIGH | box clipped at 8 lane widths; box extent used | 616 | 33.59675 | 73.13795 |
+
+The other files of this run: [`tracks.csv`](docs/examples/islamabad_7Awv/tracks.csv) (4 tracks, 1 unconfirmed and not counted), [`summary.md`](docs/examples/islamabad_7Awv/summary.md) and [`summary.json`](docs/examples/islamabad_7Awv/summary.json). A second example with no GPS and no calibration (UK dashcam, all severities NOT MEASURED) is in [`docs/examples/uk_dashcam/`](docs/examples/uk_dashcam/).
+
+**Annotated video.** The full annotated video (1,000 frames, about 105 MB) is too large for Git. It is in the team Drive folder (`RoadScan/outputs/videos/video_20261212_093718_annotated.mp4`; [open on Drive](https://drive.google.com/file/d/18n0jDkN_VT0xTdkYvKznWAPGu5xAWokj/view), team access only). Running `python -m roadscan analyze` recreates it.
+
+> The two HIGH grades come from the box-extent fallback (crack pixels not isolated), so they overestimate size; see [Limitations](#limitations). Mapillary imagery: CC BY-SA 4.0, see `ATTRIBUTION.csv` in the sequence folder.
 
 ---
 

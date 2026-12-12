@@ -1,0 +1,5 @@
+track_id,confirmed,defect_id,damage_class,frames_seen,first_frame,last_frame,first_seen_timestamp,last_seen_timestamp,mean_confidence,class_consistency,class_votes
+36,True,1.0,D00,2,479,481,479.0,481.0,0.581,1.0,D00:1.16
+61,False,,D20,1,551,551,551.0,551.0,0.684,1.0,D20:0.68
+74,True,2.0,D00,3,606,609,606.0,609.0,0.584,0.743,D00:1.30;D20:0.45
+80,True,3.0,D20,5,612,616,612.0,616.0,0.589,1.0,D20:2.95
