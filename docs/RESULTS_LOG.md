@@ -252,7 +252,9 @@ The counts cannot be scored without a hand-counted reference for this clip.
 End-to-end speed is below the 20 FPS target. The timed detector step includes
 CLAHE and bilateral filtering on every 1280×720 frame on Colab's 2 CPU cores, and
 the total also includes reading the video from and writing the annotated video to
-Google Drive. A benchmark without enhancement and without video writing is pending.
+Google Drive. Section 10 shows the pipeline at 24–26 FPS with `--no-enhance` on
+the Islamabad videos. A like-for-like 1080p benchmark of this clip (Cell 10) is
+optional and has not been run.
 
 ## 10. Full pipeline on Islamabad Mapillary sequences
 

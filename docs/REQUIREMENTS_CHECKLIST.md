@@ -71,7 +71,10 @@ Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorc
 | Counting: manual reference, count accuracy, duplicates, missed | ✅ `evaluation/video_evaluation.py` |
 | Severity: agreement, confusion matrix, per class, kappa | ✅ |
 | Performance: FPS, time, model size, GPU memory | ✅ |
-| Real measurements | ⏳ after training (none are fabricated) |
+| Detection metrics on RDD2022 val (3 models) | ✅ YOLO11s F1 0.604, mAP50 0.596 |
+| Pipeline speed | ✅ detector 80.7 FPS; full pipeline 24–26 FPS (T4, `--no-enhance`) |
+| Counting accuracy | ⏳ needs a damaged-road video with a hand-counted reference |
+| Severity agreement | ⏳ needs dashcam calibration and human severity labels |
 
 ## Stretch goals
 | SAM masks | not started |

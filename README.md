@@ -24,12 +24,12 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 
 ## Project status
 
-*Last updated: 11 December 2026. Full numbers: [docs/RESULTS_LOG.md](docs/RESULTS_LOG.md).*
+*Last updated: 12 December 2026. Full numbers: [docs/RESULTS_LOG.md](docs/RESULTS_LOG.md).*
 
 | Part | State |
 |---|---|
 | Code for every stage (data → training → inference → severity → GPS → reports → map → app) | ✅ implemented |
-| Automated tests (79 unit + integration tests, incl. all 6 app pages and the real Ultralytics/ByteTrack path) | ✅ passing (`pytest`) |
+| Automated tests (80 unit + integration tests, incl. all 6 app pages and the real Ultralytics/ByteTrack path) | ✅ passing (`pytest`) |
 | End-to-end pipeline through YOLO11 + ByteTrack | ✅ verified on a synthetic test video (3 of 3 potholes counted once each) |
 | RDD2022 training: YOLO11n, YOLO11s, Faster R-CNN baseline | ✅ done (Colab T4) |
 | Model evaluation and comparison | ✅ done: **YOLO11s chosen** |
