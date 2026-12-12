@@ -311,8 +311,19 @@ What this run showed, and the fixes made afterwards:
   and `config/bytetrack_sparse.yaml` (track_buffer 3) for photo sequences.
 - Several HIGH grades at conf 0.15 come from boxes where crack pixels could not be
   isolated ("box extent used"), so they overstate length. Treat them as unreliable.
-- Both runs need to be repeated with the fixes (Cell 12). Severity agreement still
-  needs human labels.
+- Re-run with the fixes (same video, sparse-tracking options):
+
+| conf | Confirmed | Unconfirmed | Classes | Severity | FPS |
+|---:|---:|---:|---|---|---:|
+| 0.25 | 3 | 1 | D00 2, D20 1 | MEDIUM 1, HIGH 2 | 25.7 |
+| 0.15 | 8 | 21 | D00 7, D20 1 | MEDIUM 1, HIGH 7 | 25.5 |
+
+  Every confirmed defect now has a grade and GPS coordinates. The one grade based on
+  an isolated crack (D00, about 2.6 m, MEDIUM) is plausible. The HIGH grades fall back
+  to the box size after clipping at 8 lane widths (for example, the D20 patch box
+  spans several lanes, about 30 lane widths² in area). These overstate the damage and
+  should not be trusted. Severity agreement still needs human labels and a proper
+  calibration.
 
 ## 12. Pakistani potholes (Cell 11)
 
