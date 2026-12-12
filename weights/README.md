@@ -18,20 +18,20 @@ python -m roadscan check-model weights/roadscan_yolo11s.pt
 A COCO-pretrained file is reported as `wrong classes` and is refused: RoadScan never
 substitutes generic detections for road damage.
 
-## Download the trained models
+## Trained models (included)
 
-The trained models are attached to the [v1.0 release](https://github.com/mustafa007-1/roadscan/releases/tag/v1.0):
+The two trained models are committed in this folder, so a clone is ready to run:
 
-| File | Model | Use |
+| File | Model | SHA-256 |
 |---|---|---|
-| `roadscan_yolo11s.pt` | YOLO11s trained on RDD2022 (main model; F1 0.604, mAP50 0.596) | default for the app and `analyze` |
-| `roadscan_yolo11s_uk2.pt` (optional) | the same model fine-tuned on UK potholes (run 2) | domain-adaptation experiment |
+| `roadscan_yolo11s.pt` | YOLO11s trained on RDD2022 (main model; F1 0.604, mAP50 0.596). Default for the app and `analyze` | `ceac220c89e8ef56c3c30065e2cab41ec60eb6000a94d8f01f0f61167b84e859` |
+| `roadscan_yolo11s_uk2.pt` | the same model fine-tuned on UK potholes (run 2); domain-adaptation experiment | `783ad7da5e78a82ba64cc1bb67a51e0341ce21beb09d803eb684c0595c09bc76` |
 
 ```bash
-mkdir -p weights
-curl -L -o weights/roadscan_yolo11s.pt https://github.com/mustafa007-1/roadscan/releases/download/v1.0/roadscan_yolo11s.pt
 python -m roadscan check-model weights/roadscan_yolo11s.pt
 ```
+
+Single-file download without cloning: `https://github.com/mustafa007-1/roadscan/raw/main/weights/roadscan_yolo11s.pt`
 
 Licences: the models were trained with Ultralytics YOLO11 (AGPL-3.0) on RDD2022 (CC BY-SA 4.0);
 the UK model also on the UK potholes dataset (CC BY 4.0).
