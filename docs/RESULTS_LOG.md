@@ -350,3 +350,40 @@ Conclusions:
   below the targets on this set.
 - This is the strongest evidence in the project that **locally labelled Pakistani
   road images are needed** (Cell 7) before RoadScan can be relied on locally.
+
+## 13. Video counting and severity check (Islamabad 7Awv, partial reference)
+
+**Reference.** Abdullah Khan reviewed 43 plain Mapillary photos (no RoadScan boxes,
+annotated video and predictions not used) in three windows: frames 475–490, 605–620
+and 748–758 (1 frame = 1 s). Frames 0–474, 491–604, 621–747 and 759–999 were **not
+reviewed**. File: `docs/results/eval/mly7Awv_reference_partial.csv`.
+
+| Ref | Class | Time (s) | Severity | Note |
+|---:|---|---:|---|---|
+| 1 | D00 | 481 | HIGH | longitudinal crack, left lane seam, frames 476–487 |
+| 2 | D20 | 613 | HIGH | one continuous alligator-cracked section, frames 609–620 |
+| 3 | D00 | 756 | HIGH | separate longitudinal crack, frames 754–756 |
+
+The reviewer judged the suspected cracking at 753 s to be tyre marks.
+
+**Result** (`training/evaluate_video.py`, conf 0.25 run `video_20261212_093718`,
+class-aware matching, 1.5 s tolerance; the same with 4 s):
+
+| Measure | Result |
+|---|---|
+| Count in reviewed windows | RoadScan 3, reference 3 (0% error, but only because errors cancel) |
+| Matched | 2 of 3 (481 s D00; 616 s D20 ↔ 613 s) |
+| Extra detection | 1: #2 at 609 s (D00) is part of the same D20 section as #3, so the section was split into two defects with different classes |
+| Missed | 1: the D00 crack at 756 s (also missed by the conf 0.15 run) |
+| Precision / recall on these windows | 2/3 = 0.67 / 2/3 = 0.67 |
+| Severity agreement on matched pairs | 1 of 2 = 50% (481 s: RoadScan MEDIUM, reference HIGH); within one grade 2/2 |
+
+Conclusions:
+- Not a full-video evaluation. The windows were chosen around RoadScan's detections
+  and one suspected location, so precision is favoured and missed defects elsewhere
+  in the 1,000 frames are not counted. The ±15% counting and ≥70% severity targets
+  are **not demonstrated** (n = 3 defects, 2 severity pairs).
+- The failure modes are real: at 1 photo per second the view changes a lot between
+  frames, so one long damaged section is tracked as two defects; and a crack seen in
+  only about 3 frames was missed.
+- A full independent count of all 1,000 frames is still needed for the targets.

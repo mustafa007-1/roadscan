@@ -79,8 +79,8 @@ Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorc
 | Performance: FPS, time, model size, GPU memory | ✅ |
 | Detection metrics on RDD2022 val (3 models) | ✅ YOLO11s F1 0.604, mAP50 0.596 |
 | Pipeline speed | ✅ detector 80.7 FPS; full pipeline 24–26 FPS (T4, `--no-enhance`) |
-| Counting accuracy | ⏳ needs a damaged-road video with a hand-counted reference |
-| Severity agreement | ⏳ needs dashcam calibration and human severity labels |
+| Counting accuracy | ⏳ partial independent check on 43 frames of Islamabad 7Awv (RESULTS_LOG §13); full-video reference needed |
+| Severity agreement | ⏳ approximate calibration done; 2 matched pairs, 1 agrees (RESULTS_LOG §13); more labels needed |
 
 ## Stretch goals
 | SAM masks | not started |

@@ -1,0 +1,93 @@
+{
+  "defects_csv": "docs/examples/islamabad_7Awv/defects.csv",
+  "reference_csv": "/tmp/ev/abd.csv",
+  "tolerance_s": 1.5,
+  "counting": {
+    "pipeline_count": 3,
+    "reference_count": 3,
+    "count_accuracy": 1.0,
+    "count_error_pct": 0.0,
+    "within_15pct_target": true,
+    "matched": 2,
+    "duplicates": 0,
+    "false_positives": 1,
+    "missed": 1,
+    "per_class": {
+      "D00": {
+        "pipeline": 2,
+        "reference": 2,
+        "count_accuracy": 1.0,
+        "count_error_pct": 0.0
+      },
+      "D10": {
+        "pipeline": 0,
+        "reference": 0,
+        "count_accuracy": null,
+        "count_error_pct": null
+      },
+      "D20": {
+        "pipeline": 1,
+        "reference": 1,
+        "count_accuracy": 1.0,
+        "count_error_pct": 0.0
+      },
+      "D40": {
+        "pipeline": 0,
+        "reference": 0,
+        "count_accuracy": null,
+        "count_error_pct": null
+      }
+    }
+  },
+  "severity": {
+    "pairs_with_human_grade": 2,
+    "pairs_compared": 2,
+    "not_measured_pairs": 0,
+    "agreement": 0.5,
+    "within_one_grade": 1.0,
+    "meets_70pct_target": false,
+    "weighted_kappa": 0.0,
+    "confusion_matrix": {
+      "labels": [
+        "LOW",
+        "MEDIUM",
+        "HIGH"
+      ],
+      "rows_reference_cols_roadscan": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ]
+    },
+    "per_class": {
+      "D00": {
+        "pairs": 1,
+        "agreement": 0.0
+      },
+      "D10": {
+        "pairs": 0,
+        "agreement": null
+      },
+      "D20": {
+        "pairs": 1,
+        "agreement": 1.0
+      },
+      "D40": {
+        "pairs": 0,
+        "agreement": null
+      }
+    }
+  }
+}

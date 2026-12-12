@@ -61,8 +61,8 @@ YOLO11s AP50 by class: D00 0.613 · D10 0.583 · D20 0.666 · D40 0.524.
 | mAP50 ≥ 0.50 | ✅ met: 0.596 |
 | F1 ≥ 0.60 | ✅ met: 0.604 |
 | ≥ 20 FPS | ✅ met: detector 80.7 FPS; full pipeline 24–26 FPS on 720p/960p video (T4, no enhancement) |
-| Counting accuracy within ±15% | ⏳ needs hand-counted reference video |
-| Severity agreement ≥ 70% | ⏳ needs calibration and human severity labels |
+| Counting accuracy within ±15% | ⏳ partial check only (43 frames reviewed): 2 of 3 matched, 1 double count, 1 miss, see RESULTS_LOG §13; full-video count needed |
+| Severity agreement ≥ 70% | ⏳ partial check: 1 of 2 matched pairs agree (50%), too few to judge; see RESULTS_LOG §13 |
 
 ### Known gaps
 

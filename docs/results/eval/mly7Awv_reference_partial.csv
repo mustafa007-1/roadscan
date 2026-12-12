@@ -1,0 +1,4 @@
+ref_id,damage_class,timestamp_s,severity,notes
+1,D00,481,HIGH,Longitudinal crack along the left lane seam; visible frames 476-487
+2,D20,613,HIGH,Extensive interconnected alligator cracking across left and centre lanes; frames 609-620; one continuous defect
+3,D00,756,HIGH,Separate longitudinal crack along the left lane edge; frames 754-756

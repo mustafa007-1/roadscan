@@ -1,0 +1,4 @@
+defect_id,damage_class,representative_timestamp,match,ref_id,ref_timestamp_s,severity,ref_severity
+1,D00,481.0,matched,1.0,481.0,MEDIUM,HIGH
+2,D00,609.0,false_positive,,,HIGH,
+3,D20,616.0,matched,2.0,613.0,HIGH,HIGH
