@@ -377,7 +377,7 @@ reviewed**. File: `docs/results/eval/mly7Awv_reference_partial.csv`.
 | 2 | D20 | 613 | HIGH | one continuous alligator-cracked section, frames 609–620 |
 | 3 | D00 | 756 | HIGH | separate longitudinal crack, frames 754–756 |
 
-The reviewer judged the suspected cracking at 753 s to be tyre marks.
+The reviewer judged the suspected cracking at 753 s to be tyre marks. This is Abdullah's final answer (12 December 2026); his severity reasoning: both D00 cracks are longer than one lane width (3.6 m) and the D20 area spans more than half a lane width, so all three are HIGH.
 
 **Result** (`training/evaluate_video.py`, conf 0.25 run `video_20261212_093718`,
 class-aware matching, 1.5 s tolerance; the same with 4 s):
