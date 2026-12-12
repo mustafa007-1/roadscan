@@ -9,8 +9,8 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 5. writes an **annotated video with a HUD**, a **CSV report** (one row per defect), a **summary** and a **severity-coloured map**,
 6. offers all of this in a six-page **Streamlit** app.
 
-![RoadScan output on an Islamabad drive](docs/examples/islamabad_7Awv/frames_strip.jpg)
-*Confirmed defects on an Islamabad drive (more in [Example outputs](#example-outputs)).*
+![RoadScan annotated video on an Islamabad drive](docs/examples/islamabad_7Awv/preview.gif)
+*Annotated output on an Islamabad drive (frames 470–624 of the run, 1 photo per frame, sped up). Tracks, severity colours and the HUD are drawn by RoadScan; more in [Example outputs](#example-outputs).*
 
 > RoadScan is a screening aid for road maintenance teams. It does **not** replace certified pavement surveys or engineering judgement. Severity thresholds are experimental heuristics, not validated engineering values.
 
@@ -427,7 +427,7 @@ Interactive maps: [conf 0.25](https://htmlpreview.github.io/?https://github.com/
 
 The other files of this run: [`tracks.csv`](docs/examples/islamabad_7Awv/tracks.csv) (4 tracks, 1 unconfirmed and not counted), [`summary.md`](docs/examples/islamabad_7Awv/summary.md) and [`summary.json`](docs/examples/islamabad_7Awv/summary.json). A second example with no GPS and no calibration (UK dashcam, all severities NOT MEASURED) is in [`docs/examples/uk_dashcam/`](docs/examples/uk_dashcam/).
 
-**Annotated video.** The full annotated video (1,000 frames, about 105 MB) is too large for Git. It is in the team Drive folder (`RoadScan/outputs/videos/video_20261212_093718_annotated.mp4`; [open on Drive](https://drive.google.com/file/d/18n0jDkN_VT0xTdkYvKznWAPGu5xAWokj/view), team access only). Running `python -m roadscan analyze` recreates it.
+**Annotated video.** The preview at the top of this README ([`preview.gif`](docs/examples/islamabad_7Awv/preview.gif)) is an excerpt of the run's annotated video: frames 470–624, where all three defects appear, played at 8 frames per second. The full annotated video (1,000 frames, about 105 MB) is too large for Git. It is in the team Drive folder (`RoadScan/outputs/videos/video_20261212_093718_annotated.mp4`; [open on Drive](https://drive.google.com/file/d/18n0jDkN_VT0xTdkYvKznWAPGu5xAWokj/view), team access only). Running `python -m roadscan analyze` recreates it.
 
 > The two HIGH grades come from the box-extent fallback (crack pixels not isolated), so they overestimate size; see [Limitations](#limitations). Mapillary imagery: CC BY-SA 4.0, see `ATTRIBUTION.csv` in the sequence folder.
 
