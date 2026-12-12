@@ -54,7 +54,7 @@ def test_grade_boundaries():
 
 @pytest.mark.parametrize("box, reason", [
     ((300, 300, 305, 305), "too small"),
-    ((300, 100, 340, 250), "above the horizon"),
+    ((300, 100, 340, 160), "above the horizon"),  # entirely above the horizon
 ])
 def test_not_measured_reasons(calibration, box, reason):
     r = SeverityEstimator(SeverityConfig(), calibration).assess("D40", box)
@@ -127,3 +127,13 @@ def test_config_threshold_validation():
         load_config(overrides={"severity": {"pothole_width_ratio": [0.5, 0.1]}})
     with pytest.raises(KeyError):
         load_config(overrides={"severity": {"not_a_key": 1}})
+
+
+def test_box_reaching_the_horizon_is_measured_on_its_near_part():
+    cal = Calibration((640, 360), [[46, 340], [594, 340], [412, 200], [228, 200]], quad_length_lw=3.0, horizon_y=150)
+    est = SeverityEstimator(SeverityConfig(max_measure_distance_lw=8.0), cal)
+    r = est.assess("D00", (300, 120, 330, 350))  # runs from below the near edge up past the horizon
+    assert r.status == "measured" and "clipped" in r.reason
+    assert r.length_lw is not None and r.length_lw <= 8.0 + 1.5
+    far = est.assess("D40", (300, 120, 340, 160))  # entirely near/above the horizon
+    assert far.severity == Severity.UNMEASURED

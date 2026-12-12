@@ -290,13 +290,30 @@ Speed: with no enhancement, the full pipeline (decoding, detection, tracking,
 reports, and writing the annotated video to Google Drive) ran at 24–26 FPS on
 720p/960p frames, above the 20 FPS target. The detector step alone ran at 46–56 FPS.
 
-## 11. Next runs prepared (not yet run)
+## 11. Islamabad severity with the approximate calibration (Cell 12, first run)
 
-- **Pakistani potholes (Cell 11):** RDD2022 YOLO11s and both UK models evaluated on the
-  pothole images of the Zenodo 13832363 dataset (CC BY 4.0), as a test set only.
-- **Islamabad severity (Cell 12):** sequence 7Awv with the approximate calibration
-  `config/calibration_mly7Awv.yaml`, at conf 0.25 and 0.15.
-- Observation from a spot check: frame 400 of 7Awv clearly shows a long longitudinal
-  crack in the ego lane, yet the whole sequence produced only 2 confirmed defects at
-  conf 0.25. This suggests under-detection on these Islamabad frames: lower thresholds
-  and local labels are worth testing.
+Sequence 7Awv, YOLO11s, `--no-enhance`, `--min-track-frames 2`, approximate
+calibration `config/calibration_mly7Awv.yaml` (T4, 22.7–25.6 FPS end to end).
+
+| conf | Confirmed defects | Unconfirmed | Classes | Severity |
+|---:|---:|---:|---|---|
+| 0.25 | 3 | 1 | D00 2, D20 1 | MEDIUM 1, NOT MEASURED 2 |
+| 0.15 | 11 | 13 | D00 9, D20 1, D40 1 | HIGH 6, MEDIUM 1, NOT MEASURED 4 |
+
+What this run showed, and the fixes made afterwards:
+- The two clear defects (the D20 alligator patch and a D00 crack) were NOT MEASURED
+  because their boxes reach the horizon. Long cracks often run that far.
+  **Fix:** severity is now measured on the part of the box within 8 lane widths,
+  with a note that the far part is not measured.
+- At conf 0.15 most extra detections have confidence ≈ 0.2. Some tracks span hundreds
+  of frames (e.g. frames 29–772 with 4 detections): at about 1 frame per second, the
+  default 30-frame track buffers joined separate cracks. **Fix:** `--max-missed-frames 2`
+  and `config/bytetrack_sparse.yaml` (track_buffer 3) for photo sequences.
+- Several HIGH grades at conf 0.15 come from boxes where crack pixels could not be
+  isolated ("box extent used"), so they overstate length. Treat them as unreliable.
+- Both runs need to be repeated with the fixes (Cell 12). Severity agreement still
+  needs human labels.
+
+## 12. Pakistani potholes (Cell 11)
+
+Running: Zenodo 13832363 (CC BY 4.0), pothole images only, test set.

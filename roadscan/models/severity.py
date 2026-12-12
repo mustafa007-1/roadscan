@@ -142,6 +142,24 @@ class SeverityEstimator:
         self.calibration = calibration
         self.pothole_floor = Severity.parse(cfg.pothole_min_grade)
 
+    def _row_at_distance(self, x: float, y_top: float, y_bottom: float, max_lw: float) -> float | None:
+        """Highest image row in [y_top, y_bottom] whose road point is valid and at most ``max_lw`` ahead."""
+        cal = self.calibration
+        xy, ok = cal.to_lane_units(np.array([[x, y_bottom]]))
+        if not ok[0] or xy[0, 1] > max_lw:
+            return None
+        lo, hi = float(y_top), float(y_bottom)  # invariant: hi is acceptable
+        for _ in range(40):
+            mid = (lo + hi) / 2
+            xy, ok = cal.to_lane_units(np.array([[x, mid]]))
+            if ok[0] and xy[0, 1] <= max_lw:
+                hi = mid
+            else:
+                lo = mid
+            if hi - lo < 0.5:
+                break
+        return hi
+
     def assess(self, class_code: str, xyxy, crop: np.ndarray | None = None,
                crop_origin: tuple[int, int] = (0, 0)) -> SeverityResult:
         cfg, cal = self.cfg, self.calibration
@@ -154,8 +172,23 @@ class SeverityEstimator:
             return not_measured(f"box too small to measure ({x2 - x1:.0f}x{y2 - y1:.0f} px)")
         corners = np.array([[x1, y2], [x2, y2], [x2, y1], [x1, y1]])
         xy, valid = cal.to_lane_units(corners)
-        if not valid.all():
-            return not_measured("box reaches above the horizon / outside the road plane")
+        clip_note = None
+        if not valid.all() or float(xy[:, 1].max()) > cfg.max_measure_distance_lw:
+            # Long cracks often run up to the horizon (or the ROI top). Measure the near part
+            # of the box, up to max_measure_distance_lw ahead, instead of giving up on all of it.
+            y_clip = self._row_at_distance((x1 + x2) / 2, y1, y2, cfg.max_measure_distance_lw)
+            if y_clip is None or (y2 - y_clip) < cfg.min_box_height_px:
+                if not valid.all():
+                    return not_measured("box reaches above the horizon / outside the road plane")
+                return not_measured(f"too far away ({float(xy[:, 1].max()):.1f} lane widths ahead > "
+                                    f"{cfg.max_measure_distance_lw})")
+            y1 = y_clip
+            corners = np.array([[x1, y2], [x2, y2], [x2, y1], [x1, y1]])
+            xy, valid = cal.to_lane_units(corners)
+            if not valid.all():
+                return not_measured("box reaches above the horizon / outside the road plane")
+            clip_note = (f"box clipped at {cfg.max_measure_distance_lw:g} lane widths ahead; "
+                         "the part further away is not measured")
         distance = float(xy[:, 1].max())
         if distance > cfg.max_measure_distance_lw:
             return not_measured(f"too far away ({distance:.1f} lane widths ahead > {cfg.max_measure_distance_lw})")
@@ -166,7 +199,7 @@ class SeverityEstimator:
         area_lw2 = float(abs(cv2.contourArea(xy.astype(np.float32))))
         result = SeverityResult(Severity.UNMEASURED, "measured", width_lw=width_lw, length_lw=length_lw,
                                 area_lw2=area_lw2, distance_lw=float(xy[:, 1].min()))
-        notes: list[str] = []
+        notes: list[str] = [clip_note] if clip_note else []
 
         crack_grade = None
         if class_code in CRACK_CODES and crop is not None:

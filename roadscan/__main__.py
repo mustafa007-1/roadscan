@@ -33,6 +33,10 @@ def _analyze(args: argparse.Namespace) -> int:
         overrides["preprocess"]["enhance_for_detection"] = False
     if args.no_video:
         overrides["output"]["write_video"] = False
+    if args.max_missed_frames:
+        overrides["tracking"]["max_missed_frames"] = args.max_missed_frames
+    if args.tracker:
+        overrides["detector"]["tracker"] = args.tracker
     if args.min_track_frames:
         overrides["tracking"]["min_track_frames"] = args.min_track_frames
     if args.time_offset is not None:
@@ -86,6 +90,9 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--no-enhance", action="store_true",
                    help="feed the detector raw frames (no CLAHE/bilateral) - matches how the model was trained, and is faster")
     a.add_argument("--no-video", action="store_true", help="skip writing the annotated video (faster; reports only)")
+    a.add_argument("--max-missed-frames", type=int,
+                   help="frames a track may go unseen before it ends (default 30; use 2-3 for ~1 fps photo sequences)")
+    a.add_argument("--tracker", help="Ultralytics tracker YAML (e.g. config/bytetrack_sparse.yaml for photo sequences)")
     a.add_argument("--min-track-frames", type=int,
                    help="frames a track needs before it is counted (default 5; lower for sparse photo sequences)")
     a.add_argument("--outputs", help="outputs folder (default: outputs/)")

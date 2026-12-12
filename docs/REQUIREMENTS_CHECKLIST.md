@@ -4,7 +4,7 @@ Status legend: ✅ implemented and tested · 🔧 implemented, needs the team's 
 
 *Last updated 12 December 2026. Measured results: [RESULTS_LOG.md](RESULTS_LOG.md).*
 
-Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorch 2.15, Streamlit 1.68 — `pytest`: 83 passed. Training and evaluation: Google Colab, Tesla T4.
+Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorch 2.15, Streamlit 1.68 — `pytest`: 84 passed. Training and evaluation: Google Colab, Tesla T4.
 
 ## Dataset (spec §5)
 | Requirement | Status | Where |

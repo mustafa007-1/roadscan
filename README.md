@@ -29,7 +29,7 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 | Part | State |
 |---|---|
 | Code for every stage (data → training → inference → severity → GPS → reports → map → app) | ✅ implemented |
-| Automated tests (83 unit + integration tests, incl. all 6 app pages and the real Ultralytics/ByteTrack path) | ✅ passing (`pytest`) |
+| Automated tests (84 unit + integration tests, incl. all 6 app pages and the real Ultralytics/ByteTrack path) | ✅ passing (`pytest`) |
 | End-to-end pipeline through YOLO11 + ByteTrack | ✅ verified on a synthetic test video (3 of 3 potholes counted once each) |
 | RDD2022 training: YOLO11n, YOLO11s, Faster R-CNN baseline | ✅ done (Colab T4) |
 | Model evaluation and comparison | ✅ done: **YOLO11s chosen** |
@@ -236,12 +236,13 @@ photographer per frame in `ATTRIBUTION.csv`). Needs a free Mapillary client toke
 python training/download_mapillary.py find --token "MLY|..." --min-images 80
 python training/download_mapillary.py fetch --token "MLY|..." --sequences SEQ_ID --out data/mapillary_islamabad
 python -m roadscan analyze data/mapillary_islamabad/<route>/video.mp4 \
-    --gps data/mapillary_islamabad/<route>/gps_video.csv --min-track-frames 2
+    --gps data/mapillary_islamabad/<route>/gps_video.csv --min-track-frames 2 --max-missed-frames 2 --tracker config/bytetrack_sparse.yaml
 ```
 
 The stitched video plays one frame per median capture interval, so video time roughly
 matches real time. Photos are metres apart, so tracks are confirmed after 2 frames
-instead of 5. Frames are named `<route>__NNNNN.jpg`, so after annotation they go through
+instead of 5, and tracks end after 2 unseen frames (`--max-missed-frames 2`,
+`config/bytetrack_sparse.yaml`) so separate defects are not merged. Frames are named `<route>__NNNNN.jpg`, so after annotation they go through
 `prepare_local.py` with each sequence treated as one route.
 
 **Pakistan road anomalies** - pothole images collected in Pakistan with mobile and
@@ -493,7 +494,7 @@ The environment variable `ROADSCAN_OUTPUTS_DIR` overrides `output.outputs_dir`.
 ## Testing
 
 ```bash
-pytest            # 83 tests, about 25 s on a laptop CPU
+pytest            # 84 tests, about 25 s on a laptop CPU
 ```
 
 Covered: VOC→YOLO conversion and annotation validation (clipping, zero-area boxes, unknown classes, broken XML, corrupted/missing images); route-wise splitting without leakage; model loading, refusal of COCO-class weights and missing weights; the real Ultralytics + ByteTrack path; video reading (metadata, sampling, corrupted and unsupported files); preprocessing; track IDs, five-frame confirmation and once-only counting; severity grading and every NOT MEASURED reason; calibration math, save/load and rescaling; GPS parsing (CSV/GPX), drift and accuracy filters, interpolation and gaps; CSV and summary generation; map generation; interrupted runs; detection metrics; counting/severity evaluation; and Streamlit start-up plus every page.
