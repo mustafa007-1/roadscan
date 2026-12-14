@@ -64,12 +64,12 @@ YOLO11s AP50 by class: D00 0.613 · D10 0.583 · D20 0.666 · D40 0.524.
 | mAP50 ≥ 0.50 | ✅ met: 0.596 |
 | F1 ≥ 0.60 | ✅ met: 0.604 |
 | ≥ 20 FPS | ✅ met: detector 80.7 FPS; full pipeline 24–26 FPS on 720p/960p video (T4, no enhancement) |
-| Counting accuracy within ±15% | ❌ not met. Human partial check (43 frames): 2 of 3 matched, 1 double count, 1 miss. AI-generated full-drive reference: RoadScan finds 2 of 11 damaged sections (all its detections are on real damage). See RESULTS_LOG §13–14. |
+| Counting accuracy within ±15% | ❌ not met. Human partial check (43 frames): 2 of 3 matched, 1 double count, 1 miss. AI-generated full-drive reference (Claude Fable 5.2): RoadScan finds 2 of 11 damaged sections (all its detections are on real damage). See RESULTS_LOG §13–14. |
 | Severity agreement ≥ 70% | ❌ not demonstrated: 1 of 2 matched pairs agree (50%), all within one grade; far too few pairs to judge |
 
 ### Known gaps
 
-- **Low recall on Islamabad roads:** against a full-drive AI-generated reference, RoadScan (conf 0.25) found 2 of 11 confidently damaged sections; every detection it made was on real damage.
+- **Low recall on Islamabad roads:** against a full-drive AI-generated reference (Claude Fable 5.2), RoadScan (conf 0.25) found 2 of 11 confidently damaged sections; every detection it made was on real damage.
 - **Video counting at 1 photo per second:** on the Mapillary drive one long damaged section was split into two defects, and a crack visible in only about 3 photos was missed. Real 30 fps dashcam video should track better, but this was not tested.
 
 - **Domain gap:** YOLO11s scores pothole AP50 0.285 on UK phone photos, against 0.524 on RDD2022. UK fine-tuning raises it to 0.510 but costs some RDD2022 accuracy, so YOLO11s stays the main model (details in the results log).

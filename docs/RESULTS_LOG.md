@@ -403,12 +403,12 @@ Conclusions:
 
 ## 14. Full-drive check against an AI-generated reference (Islamabad 7Awv, all 1,000 frames)
 
-**This reference was made by an external AI vision model, not by a person.** It is reported
+**This reference was made by an AI model (Claude Fable 5.2, Anthropic, high effort setting), not by a person.** It is reported
 as model-vs-model agreement and is **not** used as ground truth for the proposal targets.
 
 **How it was made.** The 1,000 plain frames were renumbered with a hidden random offset
-(photo = frame + 5146, key kept separately) and packed in four zips of 250. A separate AI
-chat reviewed them in driving order with a fixed prompt (one row per physical defect,
+(photo = frame + 5146, key kept separately) and packed in four zips of 250. A separate
+Claude Fable 5.2 chat (no access to RoadScan output) reviewed them in driving order with a fixed prompt (one row per physical defect,
 classes D00/D10/D20/D40, LOW/MEDIUM/HIGH by visible size, "unsure" flag). The key was then
 used to convert photo numbers to frames. Frames 552–589 show no road (camera pointed at the
 sky/cabin). Files: `docs/results/eval/mly7Awv_ai_reference_*` and `mly7Awv_ai_eval_*`.
