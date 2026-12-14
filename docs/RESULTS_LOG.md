@@ -452,3 +452,41 @@ Conclusions:
   supporting evidence only, not a human-verified measurement.
 - Where the AI and the human reviewer overlap (3 defects), they agree on location and class
   every time and on severity 2 of 3 times, which gives some confidence in the AI list.
+
+## 15. Settings test and defect merging (Islamabad 7Awv, all 1,000 frames)
+
+**Defect merging** (`--merge-gap-s 3`, `roadscan/pipeline/defect_merge.py`): defects that follow
+each other within 3 s are joined (crack classes together, potholes only with potholes). Applied
+to the earlier runs, it removes every double count without losing a found section:
+conf 0.25 3 → 2 defects, conf 0.15 8 → 6; damaged sections found unchanged (2/11 and 3/11);
+extra defects in an already-found section 1 → 0 and 2 → 0.
+
+**Settings grid.** Five settings were fixed before running and all are reported. All use
+merging, the sparse tracker, `--no-enhance`, the approximate calibration, a T4 GPU. Scored
+against the 11 confidently damaged sections of the AI-generated reference (§14) and
+Abdullah's three human-checked defects (§13). Files: `docs/results/eval/settings_test/`.
+
+| Run | Model | Input | Dashboard cut | Conf | Defects | On damage | Sections found | Human check matched | FPS |
+|---|---|---:|---|---:|---:|---:|---:|---:|---:|
+| A baseline | YOLO11s | 640 | no | 0.25 | 2 | 2 | 2/11 | 2/3 | 55.4 |
+| B | YOLO11s | 1280 | no | 0.25 | 2 | 2 | 2/11 | 1/3 | 46.2 |
+| C | YOLO11s | 1280 | 0.66 | 0.25 | 1 | 1 | 1/11 | 1/3 | 63.2 |
+| D | UK run 2 | 1280 | 0.66 | 0.25 | 1 | 1 | 1/11 | 1/3 | 61.0 |
+| E | YOLO11s | 1280 | 0.66 | 0.15 | 5 | 4 | 5/11 (4/11 by representative frame) | 1/3 | 62.5 |
+
+"Sections found" counts a section when any defect's seen interval overlaps it; in run E one
+defect spans frames 224–289 and touches two sections, so counting only the section holding
+each defect's representative frame gives 4/11. Run E also has one detection away from any
+damaged section (frames 37–106) and two NOT MEASURED severities.
+
+Conclusions:
+- **No setting meets the counting target.** The best (E) finds 4–5 of 11 damaged sections,
+  about twice the baseline, at the cost of one false detection.
+- **Lowering the threshold is what helps** (E vs C: 1 → 5 sections). A larger input alone (B)
+  finds a different section but loses another; same total.
+- **Cutting off the dashboard at 0.66 hurts**: it removes the near part of the road where cracks
+  are clearest (the 481 s crack, box bottom at 0.71 of frame height, is lost in C, D and E).
+- The UK fine-tuned model is no better here than YOLO11s (D vs C).
+- Merging leaves no double counts in any run; speed stays at 46–63 FPS.
+- A follow-up chosen *after* seeing these results (1280 input, conf 0.15, no dashboard cut)
+  would be reasonable to try, but it must be reported as such.
