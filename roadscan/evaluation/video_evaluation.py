@@ -140,3 +140,36 @@ def quadratic_kappa(cm: np.ndarray) -> float | None:
     expected = np.outer(cm.sum(axis=1), cm.sum(axis=0)) / n
     denom = (w * expected).sum()
     return float(1 - (w * cm).sum() / denom) if denom else None
+
+
+def evaluate_sections(defects: "pd.DataFrame", sections: list[tuple[float, float]], margin_s: float = 2.0) -> dict:
+    """Class-agnostic, section-level check of a run against damaged road sections.
+
+    ``sections`` are (start_s, end_s) intervals of damaged road from a reference. A section
+    is *found* if any pipeline defect's seen interval overlaps it (± ``margin_s``). Also
+    reports pipeline defects outside every section and extra defects inside an already
+    found section (double counting). Useful when the reference splits damage at a finer
+    granularity than one-defect-per-track (e.g. every crack branch as its own row).
+    """
+    spans = [(float(r.first_seen_timestamp), float(r.last_seen_timestamp), int(r.defect_id))
+             for r in defects.itertuples()]
+
+    def overlaps(a: float, b: float, lo: float, hi: float) -> bool:
+        return a <= hi + margin_s and b >= lo - margin_s
+
+    per_section = [[d for a, b, d in spans if overlaps(a, b, lo, hi)] for lo, hi in sections]
+    outside = [d for a, b, d in spans if not any(overlaps(a, b, lo, hi) for lo, hi in sections)]
+    found = sum(1 for ids in per_section if ids)
+    n = len(sections)
+    return {
+        "sections": n,
+        "sections_found": found,
+        "section_recall": round(found / n, 3) if n else None,
+        "pipeline_defects": len(spans),
+        "defects_on_a_section": len(spans) - len(outside),
+        "defect_precision": round((len(spans) - len(outside)) / len(spans), 3) if spans else None,
+        "defects_outside_sections": outside,
+        "extra_defects_in_found_sections": sum(max(0, len(ids) - 1) for ids in per_section),
+        "margin_s": margin_s,
+        "per_section": [{"start_s": lo, "end_s": hi, "defect_ids": ids} for (lo, hi), ids in zip(sections, per_section)],
+    }

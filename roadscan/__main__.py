@@ -43,6 +43,12 @@ def _analyze(args: argparse.Namespace) -> int:
         overrides["geotag"]["time_offset_s"] = args.time_offset
     if args.outputs:
         overrides["output"]["outputs_dir"] = args.outputs
+    if args.imgsz:
+        overrides["detector"]["imgsz"] = args.imgsz
+    if args.roi_bottom is not None:
+        overrides["preprocess"]["roi_bottom_frac"] = args.roi_bottom
+    if args.merge_gap_s is not None:
+        overrides["tracking"]["merge_gap_s"] = args.merge_gap_s
     cfg = load_config(args.settings, args.severity, {k: v for k, v in overrides.items() if v})
     info = inspect_model(cfg.detector.weights, cfg.detector.class_map)
     detector = YoloDetector(cfg.detector)  # raises a clear error if weights are missing / wrong
@@ -96,6 +102,11 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--min-track-frames", type=int,
                    help="frames a track needs before it is counted (default 5; lower for sparse photo sequences)")
     a.add_argument("--outputs", help="outputs folder (default: outputs/)")
+    a.add_argument("--imgsz", type=int, help="detector input size, e.g. 960 or 1280 (default 640)")
+    a.add_argument("--roi-bottom", type=float,
+                   help="cut the frame at this fraction of its height (e.g. 0.66 to hide a dashboard)")
+    a.add_argument("--merge-gap-s", type=float,
+                   help="merge defects that follow each other within this many seconds (sparse photo sequences)")
     a.add_argument("--settings", default=str(DEFAULT_SETTINGS))
     a.add_argument("--severity", default=str(DEFAULT_SEVERITY))
     a.add_argument("--calibration", default=str(DEFAULT_CALIBRATION))

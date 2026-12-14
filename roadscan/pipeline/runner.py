@@ -28,6 +28,7 @@ from roadscan.models.gps import GPSLog
 from roadscan.models.severity import SeverityEstimator
 from roadscan.pipeline.calibration import Calibration
 from roadscan.pipeline.detection_pipeline import Detector, FrameDetector
+from roadscan.pipeline.defect_merge import merge_defects
 from roadscan.pipeline.geotagging import locate, make_clock
 from roadscan.pipeline.preprocessing import Preprocessor, roi_top
 from roadscan.pipeline.report_generator import build_summary, defects_dataframe, tracks_dataframe, write_reports
@@ -129,7 +130,8 @@ class VideoAnalyzer:
 
         top = roi_top(height, cfg.preprocess.horizon_frac, calibration.horizon_y if calibration else None)
         pre = Preprocessor(cfg.preprocess)
-        frame_detector = FrameDetector(self.detector, pre, top, cfg.preprocess.crop_to_roi)
+        bottom = int(round(height * cfg.preprocess.roi_bottom_frac)) if cfg.preprocess.roi_bottom_frac < 1.0 else None
+        frame_detector = FrameDetector(self.detector, pre, top, cfg.preprocess.crop_to_roi, bottom)
         stage = TrackingStage(cfg, SeverityEstimator(cfg.severity, calibration))
         self.detector.reset_tracker()
 
@@ -197,6 +199,13 @@ class VideoAnalyzer:
             warnings.append("GPS log has absolute times but the video start time is unknown; "
                             "give --video-start (or set the start time in the app).")
         defects = defects_dataframe(confirmed, fixes)
+        if cfg.tracking.merge_gap_s > 0 and not defects.empty:
+            before = len(defects)
+            defects = merge_defects(defects, cfg.tracking.merge_gap_s, cfg.tracking.merge_crack_classes)
+            if len(defects) < before:
+                warnings.append(f"{before - len(defects)} defect(s) merged into neighbouring ones "
+                                f"(tracking.merge_gap_s = {cfg.tracking.merge_gap_s:g} s); "
+                                "the video HUD shows the counts before merging.")
         tracks = tracks_dataframe(list(stage.tracker.tracks.values()))
         if stage.used_fallback:
             warnings.append("Detector returned no track IDs for some detections; IoU fallback association was used.")

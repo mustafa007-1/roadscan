@@ -47,6 +47,9 @@ class PreprocessConfig:
     horizon_frac: float = 0.45
     # Run the detector only on the road region below the horizon.
     crop_to_roi: bool = True
+    # Bottom of the road region as a fraction of frame height (1.0 = frame bottom).
+    # Set below 1.0 to cut off a car bonnet or dashboard that is visible in the frame.
+    roi_bottom_frac: float = 1.0
 
 
 @dataclass
@@ -80,6 +83,13 @@ class TrackingConfig:
     iou_match_threshold: float = 0.3
     # Warn when a track's majority class holds less than this share of its observations.
     class_consistency_warn: float = 0.6
+    # Merge confirmed defects that follow each other within this many seconds into one
+    # defect (0 = off). For sparse photo sequences, where the tracker loses a long
+    # damaged stretch between photos and restarts it. See roadscan/pipeline/defect_merge.py.
+    merge_gap_s: float = 0.0
+    # When merging, treat all crack classes (D00, D10, D20) as one damaged stretch;
+    # potholes (D40) only merge with potholes.
+    merge_crack_classes: bool = True
 
 
 @dataclass
@@ -200,6 +210,10 @@ def validate_config(cfg: RoadScanConfig) -> None:
         raise ValueError("detector.conf must be between 0 and 1")
     if not 0.0 < cfg.preprocess.horizon_frac < 1.0:
         raise ValueError("preprocess.horizon_frac must be between 0 and 1")
+    if not cfg.preprocess.horizon_frac < cfg.preprocess.roi_bottom_frac <= 1.0:
+        raise ValueError("preprocess.roi_bottom_frac must be above horizon_frac and at most 1")
+    if cfg.tracking.merge_gap_s < 0:
+        raise ValueError("tracking.merge_gap_s must be >= 0")
     for name in ("linear_length_ratio", "crack_width_ratio", "alligator_area_ratio", "pothole_width_ratio"):
         low, high = getattr(cfg.severity, name)
         if not 0 <= low < high:

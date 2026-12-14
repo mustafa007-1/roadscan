@@ -34,7 +34,7 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 | Part | State |
 |---|---|
 | Code for every stage (data → training → inference → severity → GPS → reports → map → app) | ✅ implemented |
-| Automated tests (84 unit + integration tests, incl. all 6 app pages and the real Ultralytics/ByteTrack path) | ✅ passing (`pytest`) |
+| Automated tests (90 unit + integration tests, incl. all 6 app pages and the real Ultralytics/ByteTrack path) | ✅ passing (`pytest`) |
 | End-to-end pipeline through YOLO11 + ByteTrack | ✅ verified on a synthetic test video (3 of 3 potholes counted once each) |
 | RDD2022 training: YOLO11n, YOLO11s, Faster R-CNN baseline | ✅ done (Colab T4) |
 | Model evaluation and comparison | ✅ done: **YOLO11s chosen** |
@@ -254,6 +254,14 @@ matches real time. Photos are metres apart, so tracks are confirmed after 2 fram
 instead of 5, and tracks end after 2 unseen frames (`--max-missed-frames 2`,
 `config/bytetrack_sparse.yaml`) so separate defects are not merged. Frames are named `<route>__NNNNN.jpg`, so after annotation they go through
 `prepare_local.py` with each sequence treated as one route.
+
+Because the view jumps between photos, the tracker can still split one long damaged stretch
+into two defects. `--merge-gap-s 3` joins defects that follow each other within 3 s (crack
+classes together, potholes only with potholes; see `roadscan/pipeline/defect_merge.py`), and
+`training/merge_defects.py` applies the same rule to an existing defects CSV. Two more
+options help with phone footage: `--imgsz 1280` (thin, distant cracks get more pixels) and
+`--roi-bottom 0.66` (cuts off a visible dashboard). `training/evaluate_sections.py` scores a
+run against damaged road sections, e.g. `docs/results/eval/mly7Awv_ai_reference_sections.json`.
 
 **Pakistan road anomalies** - pothole images collected in Pakistan with mobile and
 surveillance cameras (*Comprehensive Dataset for Detecting Road Anomalies in Diverse
