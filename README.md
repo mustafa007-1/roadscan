@@ -41,7 +41,7 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 | UK potholes fine-tuning (CC BY 4.0) | ✅ done: UK pothole mAP50 0.285 → 0.510; RDD2022 mAP50 0.596 → 0.566 |
 | Mapillary Islamabad sequences (CC BY-SA 4.0, real GPS) | ✅ 4 drives analysed end to end with GPS and map, at 24–26 FPS |
 | Islamabad annotations | ❌ not done: no locally labelled training set, so no Islamabad fine-tuning (future work) |
-| Independent video check (Islamabad drive 7Awv) | ✅ partial: 43 of 1,000 frames reviewed by a team member without RoadScan output (RESULTS_LOG §13) |
+| Independent video check (Islamabad drive 7Awv) | ✅ human review of 43 frames (§13) + AI-generated reference for all 1,000 frames (§14, supporting evidence only) |
 | Camera calibration | ✅ approximate calibration for one Islamabad drive (`config/calibration_mly7Awv.yaml`, about ±30% length error); ❌ no measured calibration of a team dashcam |
 | Pakistan pothole test set (Zenodo, CC BY 4.0) | ✅ run: pothole mAP50 0.105 (YOLO11s), 0.178 (UK run 2); large domain gap |
 
@@ -64,11 +64,12 @@ YOLO11s AP50 by class: D00 0.613 · D10 0.583 · D20 0.666 · D40 0.524.
 | mAP50 ≥ 0.50 | ✅ met: 0.596 |
 | F1 ≥ 0.60 | ✅ met: 0.604 |
 | ≥ 20 FPS | ✅ met: detector 80.7 FPS; full pipeline 24–26 FPS on 720p/960p video (T4, no enhancement) |
-| Counting accuracy within ±15% | ❌ not demonstrated. Partial check (43 frames): 3 vs 3 counted, but only 2 matched, with 1 double count and 1 miss (precision and recall 0.67). A full-video reference is needed. |
+| Counting accuracy within ±15% | ❌ not met. Human partial check (43 frames): 2 of 3 matched, 1 double count, 1 miss. AI-generated full-drive reference: RoadScan finds 2 of 11 damaged sections (all its detections are on real damage). See RESULTS_LOG §13–14. |
 | Severity agreement ≥ 70% | ❌ not demonstrated: 1 of 2 matched pairs agree (50%), all within one grade; far too few pairs to judge |
 
 ### Known gaps
 
+- **Low recall on Islamabad roads:** against a full-drive AI-generated reference, RoadScan (conf 0.25) found 2 of 11 confidently damaged sections; every detection it made was on real damage.
 - **Video counting at 1 photo per second:** on the Mapillary drive one long damaged section was split into two defects, and a crack visible in only about 3 photos was missed. Real 30 fps dashcam video should track better, but this was not tested.
 
 - **Domain gap:** YOLO11s scores pothole AP50 0.285 on UK phone photos, against 0.524 on RDD2022. UK fine-tuning raises it to 0.510 but costs some RDD2022 accuracy, so YOLO11s stays the main model (details in the results log).

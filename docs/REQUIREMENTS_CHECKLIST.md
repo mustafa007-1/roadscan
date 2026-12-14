@@ -79,7 +79,7 @@ Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorc
 | Performance: FPS, time, model size, GPU memory | ✅ |
 | Detection metrics on RDD2022 val (3 models) | ✅ YOLO11s F1 0.604, mAP50 0.596 |
 | Pipeline speed | ✅ detector 80.7 FPS; full pipeline 24–26 FPS (T4, `--no-enhance`) |
-| Counting accuracy | ❌ target not demonstrated; partial independent check on 43 frames: 2/3 matched, 1 double count, 1 miss (RESULTS_LOG §13) |
+| Counting accuracy | ❌ not met: human check on 43 frames (2/3 matched, §13); AI-generated full-drive reference: 2 of 11 damaged sections found (§14) |
 | Severity agreement | ❌ target not demonstrated; 1 of 2 matched pairs agree (RESULTS_LOG §13) |
 
 ## Stretch goals

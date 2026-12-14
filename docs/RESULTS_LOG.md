@@ -10,7 +10,7 @@ All numbers are copied from the actual Colab output; nothing is estimated.
 | mAP50 ≥ 0.50 | 0.596 (YOLO11s, RDD2022 val) | ✅ |
 | F1 ≥ 0.60 | 0.604 at conf 0.25 | ✅ |
 | ≥ 20 FPS | detector 80.7 FPS; full pipeline 24–26 FPS (T4, `--no-enhance`) | ✅ |
-| Counting within ±15% | partial check on 43 frames only: 2 of 3 matched, 1 double count, 1 miss (§13) | ❌ not demonstrated |
+| Counting within ±15% | human check on 43 frames: 2 of 3 matched (§13); AI-generated full-drive reference: 2 of 11 damaged sections found (§14) | ❌ not met |
 | Severity agreement ≥ 70% | 1 of 2 matched pairs (§13) | ❌ not demonstrated |
 
 Other findings: UK fine-tuning raises UK pothole mAP50 from 0.285 to 0.510 (§8); on Pakistani
@@ -400,3 +400,55 @@ Conclusions:
   frames, so one long damaged section is tracked as two defects; and a crack seen in
   only about 3 frames was missed.
 - A full independent count of all 1,000 frames is still needed for the targets.
+
+## 14. Full-drive check against an AI-generated reference (Islamabad 7Awv, all 1,000 frames)
+
+**This reference was made by an external AI vision model, not by a person.** It is reported
+as model-vs-model agreement and is **not** used as ground truth for the proposal targets.
+
+**How it was made.** The 1,000 plain frames were renumbered with a hidden random offset
+(photo = frame + 5146, key kept separately) and packed in four zips of 250. A separate AI
+chat reviewed them in driving order with a fixed prompt (one row per physical defect,
+classes D00/D10/D20/D40, LOW/MEDIUM/HIGH by visible size, "unsure" flag). The key was then
+used to convert photo numbers to frames. Frames 552–589 show no road (camera pointed at the
+sky/cabin). Files: `docs/results/eval/mly7Awv_ai_reference_*` and `mly7Awv_ai_eval_*`.
+
+**Reference contents.** 80 rows (51 without "unsure"): D10 39, D00 22, D20 10, D40 9. The AI
+logged every transverse branch of a cracked section as a separate defect, so most rows
+belong to a few long damaged stretches. Merging rows whose frame ranges overlap gives
+**18 damaged sections (11 using confident rows only)**, the biggest being frames 362–507,
+543–595, 193–235 and 605–621.
+
+**Agreement with Abdullah's human review (§13).** All three of his defects appear in the AI
+list at the same place and class: 481 s inside the long D00 lane-line crack (frames 364–489),
+613 s as D20 alligator cracking (frames 610–619), 756 s as D00 (frames 754–756). Severity
+agrees on 2 of 3 (AI MEDIUM vs human HIGH at 756 s). Both reviewers called the 753 s marks
+tyre marks.
+
+**RoadScan against the AI reference** (`training/evaluate_video.py`, class-aware, 1.5 s):
+
+| Run | Reference | RoadScan | Reference | Matched | False pos. | Missed | Severity agreement |
+|---|---|---:|---:|---:|---:|---:|---|
+| conf 0.25 | all rows | 3 | 80 | 2 | 1 | 78 | 1/2 |
+| conf 0.25 | confident rows | 3 | 51 | 2 | 1 | 49 | 1/2 |
+| conf 0.15 | all rows | 8 | 80 | 5 | 3 | 75 | 2/5 |
+| conf 0.15 | confident rows | 8 | 51 | 4 | 4 | 47 | 2/4 |
+
+Defect-level counting is dominated by the different granularity (the AI splits a cracked
+stretch into many branches), so the section-level view is the fairer one:
+
+| Run | Damaged sections (confident) | Sections RoadScan found | RoadScan defects inside a section | Extra defects in an already-found section |
+|---|---:|---:|---:|---:|
+| conf 0.25 | 11 | 2 (18%) | 3 of 3 | 1 |
+| conf 0.15 | 11 | 3 (27%) | 5 of 8 | 2 |
+
+Conclusions:
+- On this Islamabad drive RoadScan is **precise but misses most damage**: every conf 0.25
+  detection lies on a damaged section, but it finds only 2 of 11 confidently damaged
+  sections. This matches the low recall on Pakistani pothole photos (§12) and points to the
+  same cause: no Pakistani training data.
+- The counting (±15%) and severity (≥70%) targets are not met on this drive under any
+  version of the AI reference; and because the reference is AI-made, the result is
+  supporting evidence only, not a human-verified measurement.
+- Where the AI and the human reviewer overlap (3 defects), they agree on location and class
+  every time and on severity 2 of 3 times, which gives some confidence in the AI list.
