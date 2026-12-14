@@ -57,6 +57,10 @@ def get_json(url: str, retries: int = 5) -> dict:
             body = exc.read().decode(errors="replace")[:300]
             if exc.code in (401, 403):
                 raise SystemExit(f"Mapillary refused the token (HTTP {exc.code}): {body}") from exc
+            if exc.code == 400 and ("OAuthException" in body or '"code":190' in body):
+                raise SystemExit("Mapillary could not read the access token (OAuthException 190). "
+                                 "Pass your real client token, e.g. --token 'MLY|1234...|abcd...' "
+                                 f"(not the placeholder). Server said: {body}") from exc
             if exc.code == 400:
                 raise RuntimeError(f"Bad request (HTTP 400): {body}") from exc
             wait = 5 * attempt
