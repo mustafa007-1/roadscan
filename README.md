@@ -42,6 +42,8 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 | Mapillary Islamabad sequences (CC BY-SA 4.0, real GPS) | ✅ 4 drives analysed end to end with GPS and map, at 24–26 FPS |
 | Islamabad annotations | ❌ not done: no locally labelled training set, so no Islamabad fine-tuning (future work) |
 | Independent video check (Islamabad drive 7Awv) | ✅ human review of 43 frames (§13) + AI-generated reference for all 1,000 frames (§14, supporting evidence only) |
+| Settings test + defect merging | ✅ 5 fixed settings on Islamabad; best finds 4–5 of 11 damaged sections; merging removes all double counts (§15) |
+| In-domain check (Bengaluru, India) | ✅ 1,000 photos, AI-generated reference: 0–2 of 12 damaged sections found, so the gap is mainly the camera footage (§16) |
 | Camera calibration | ✅ approximate calibration for one Islamabad drive (`config/calibration_mly7Awv.yaml`, about ±30% length error); ❌ no measured calibration of a team dashcam |
 | Pakistan pothole test set (Zenodo, CC BY 4.0) | ✅ run: pothole mAP50 0.105 (YOLO11s), 0.178 (UK run 2); large domain gap |
 
