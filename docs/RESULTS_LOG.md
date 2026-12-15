@@ -14,8 +14,10 @@ All numbers are copied from the actual Colab output; nothing is estimated.
 | Severity agreement ≥ 70% | 1 of 2 matched pairs (§13) | ❌ not demonstrated |
 
 Other findings: UK fine-tuning raises UK pothole mAP50 from 0.285 to 0.510 (§8); on Pakistani
-pothole photos the model reaches only 0.105–0.178 mAP50 (§12), so locally labelled data is the
-main missing piece. Section 7 lists the targets as they stood before the video check.
+pothole photos the model reaches only 0.105–0.178 mAP50 (§12). On full drives RoadScan is precise
+but misses most damage, both in Islamabad (2–5 of 11 sections, §14–15) and on an in-domain drive
+in Bengaluru (0–2 of 12, §16), so the main missing piece is labelled data from the same kind of
+camera footage RoadScan is run on, not only local Pakistani images. Section 7 lists the targets as they stood before the video check.
 
 ## 1. Dataset (RDD2022 subset)
 
@@ -490,3 +492,38 @@ Conclusions:
 - Merging leaves no double counts in any run; speed stays at 46–63 FPS.
 - A follow-up chosen *after* seeing these results (1280 input, conf 0.15, no dashboard cut)
   would be reasonable to try, but it must be reported as such.
+
+## 16. In-domain check: Bengaluru, India (Mapillary, all 1,000 photos)
+
+**Why.** India is one of the four RDD2022 training countries, so this drive tests whether
+RoadScan works when the country matches its training data, as a contrast to Islamabad.
+
+**Drive.** Mapillary sequence `Ch4b3Rspd8Pgl6B3ehPQKA` (24 January 2018, SONY HDR-AS200V
+action camera behind the windscreen, about 2 s between photos), 1,000 photos stitched at
+1 photo per video second, 1280×720, CC BY-SA 4.0. Main roads in central Bengaluru. No
+camera calibration, so severity is NOT MEASURED; this check covers detection and counting.
+
+**Settings** (fixed before any Bengaluru result was seen): A = default (YOLO11s, 640, conf 0.25);
+F = 1280 input, conf 0.15, no dashboard cut. Both with merging (`--merge-gap-s 3`) and the
+sparse tracker. Speed on a T4: 31.3 and 29.8 FPS.
+
+**Reference.** Claude Fable 5.2 (high effort) in a new chat, same prompt as §14 adapted to
+Bengaluru and the 2 s spacing, on blind-renumbered photos (offset 5443). 38 rows, 17 without
+"unsure" (D40 13, D20 11, D00 13, D10 1); 24 damaged sections (12 confident).
+Files: `docs/results/eval/bengaluru/`.
+
+| Run | RoadScan defects | Matched (class-aware) | Damaged sections found (confident / all) | Detections on damage |
+|---|---:|---:|---|---:|
+| A default | 1 (D40, frames 971–972) | 0 | 0/12 / 0/24 | 0 of 1 |
+| F 1280, conf 0.15 | 1 (D20, frames 532–569) | 1 | 2/12 / 3/24 (one long defect touching neighbouring sections) | 1 of 1 |
+
+Conclusions:
+- **RoadScan also misses most damage on this in-domain drive** (0–2 of 12 damaged sections),
+  so the low recall on Islamabad (§14–15) is **not only a country gap**.
+- The common factor is the **footage**: wide-angle cameras behind a windscreen (bonnet and glass
+  in view), photos 1–2 s apart, cracks small and far ahead in the frame. RDD2022 images are
+  closer, road-focused smartphone shots. A camera/footage domain gap is therefore at least as
+  important as the country gap.
+- Consequence for future work: label frames **from the same kind of camera footage** the system
+  will be used on (ideally the team's own dashcam), not only more Pakistani images.
+- The reference is AI-generated (21 of 38 rows "unsure"); treat this as supporting evidence.

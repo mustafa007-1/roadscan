@@ -1,0 +1,93 @@
+{
+  "defects_csv": "/tmp/blr/A.csv",
+  "reference_csv": "/tmp/blr/ref_confident.csv",
+  "tolerance_s": 1.5,
+  "counting": {
+    "pipeline_count": 1,
+    "reference_count": 17,
+    "count_accuracy": 0.05882352941176472,
+    "count_error_pct": -94.1,
+    "within_15pct_target": false,
+    "matched": 0,
+    "duplicates": 0,
+    "false_positives": 1,
+    "missed": 17,
+    "per_class": {
+      "D00": {
+        "pipeline": 0,
+        "reference": 6,
+        "count_accuracy": 0.0,
+        "count_error_pct": -100.0
+      },
+      "D10": {
+        "pipeline": 0,
+        "reference": 0,
+        "count_accuracy": null,
+        "count_error_pct": null
+      },
+      "D20": {
+        "pipeline": 0,
+        "reference": 7,
+        "count_accuracy": 0.0,
+        "count_error_pct": -100.0
+      },
+      "D40": {
+        "pipeline": 1,
+        "reference": 4,
+        "count_accuracy": 0.25,
+        "count_error_pct": -75.0
+      }
+    }
+  },
+  "severity": {
+    "pairs_with_human_grade": 0,
+    "pairs_compared": 0,
+    "not_measured_pairs": 0,
+    "agreement": null,
+    "within_one_grade": null,
+    "meets_70pct_target": null,
+    "weighted_kappa": null,
+    "confusion_matrix": {
+      "labels": [
+        "LOW",
+        "MEDIUM",
+        "HIGH"
+      ],
+      "rows_reference_cols_roadscan": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "per_class": {
+      "D00": {
+        "pairs": 0,
+        "agreement": null
+      },
+      "D10": {
+        "pairs": 0,
+        "agreement": null
+      },
+      "D20": {
+        "pairs": 0,
+        "agreement": null
+      },
+      "D40": {
+        "pairs": 0,
+        "agreement": null
+      }
+    }
+  }
+}

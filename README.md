@@ -69,7 +69,7 @@ YOLO11s AP50 by class: D00 0.613 · D10 0.583 · D20 0.666 · D40 0.524.
 
 ### Known gaps
 
-- **Low recall on Islamabad roads:** against a full-drive AI-generated reference (Claude Fable 5.2), RoadScan (conf 0.25) found 2 of 11 confidently damaged sections; every detection it made was on real damage. Better settings (1280 input, conf 0.15) raise this to 4–5 of 11 but no setting meets the target (RESULTS_LOG §15). Defect merging (`--merge-gap-s 3`) removes the double counts.
+- **Low recall on Islamabad roads:** against a full-drive AI-generated reference (Claude Fable 5.2), RoadScan (conf 0.25) found 2 of 11 confidently damaged sections; every detection it made was on real damage. Better settings (1280 input, conf 0.15) raise this to 4–5 of 11 but no setting meets the target (RESULTS_LOG §15). Defect merging (`--merge-gap-s 3`) removes the double counts. An in-domain drive from Bengaluru, India (a training country) shows the same low recall (0–2 of 12 damaged sections, §16), so the gap comes mainly from the **footage** (wide-angle windscreen cameras, photos 1–2 s apart) and not only from the country.
 - **Video counting at 1 photo per second:** on the Mapillary drive one long damaged section was split into two defects, and a crack visible in only about 3 photos was missed. Real 30 fps dashcam video should track better, but this was not tested.
 
 - **Domain gap:** YOLO11s scores pothole AP50 0.285 on UK phone photos, against 0.524 on RDD2022. UK fine-tuning raises it to 0.510 but costs some RDD2022 accuracy, so YOLO11s stays the main model (details in the results log).
@@ -577,7 +577,7 @@ The tests use small **synthetic** inputs (generated road images and videos, a sy
 
 ## Future improvements
 
-- Record and label local Islamabad dashcam video (Roboflow export → Cell 7) and fine-tune on it; this is the single most important next step.
+- Record and label video **from the camera RoadScan will be used with** (the team's own dashcam on Islamabad roads; Roboflow export → Cell 7) and fine-tune on it; this is the single most important next step. The Bengaluru check (§16) shows that footage type matters as much as country.
 - A full independent count and severity grading of a complete drive, to test the ±15% counting and ≥ 70% severity targets properly.
 - Measured calibration (lane width and camera height) of the team's own dashcam.
 - Segment Anything (SAM) masks prompted by YOLO boxes for pixel-accurate damage area (stretch goal).
