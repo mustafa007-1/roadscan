@@ -59,6 +59,11 @@ with st.form("analysis"):
     device = c6.selectbox("Device", ["auto", "cpu", "0"], help="auto = GPU if available")
     max_width = c7.selectbox("Max processing width", [1280, 960, 1920, 640], index=0)
     clahe = c8.checkbox("CLAHE + bilateral preprocessing", value=cfg.preprocess.clahe)
+    c9, c10 = st.columns(2)
+    live_preview = c9.checkbox("Show live detections while processing", value=True,
+                               help="Shows each annotated frame as it is processed (real-time view)")
+    preview_every = int(c10.number_input("Live view: show every Nth frame", 1, 10, 1,
+                                         help="Raise this if the live view slows processing down"))
     with st.expander("GPS synchronisation"):
         video_start = st.text_input("Video start time (ISO-8601, optional)", placeholder="2026-12-03T10:15:00+05:00",
                                     help="Needed when the GPS log has clock times and the video has no creation time")
@@ -102,6 +107,7 @@ if submitted:
 
         bar = st.progress(0.0, text="Starting ...")
         live = st.empty()
+        live_view = st.empty() if live_preview else None
 
         def progress(done: int, total: int, stats) -> None:
             if done % 5 and done != total:
@@ -111,7 +117,13 @@ if submitted:
                           f"{stats.unconfirmed_tracks} · active tracks: {stats.active_tracks}")
 
         analyzer = VideoAnalyzer(run_cfg, detector, calibration, gps_log, model_info={k: v for k, v in info.__dict__.items()})
-        result = analyzer.run(video_path, outputs_dir=outputs_dir(run_cfg), video_start=video_start or None, progress=progress)
+        def show_frame(image, stats, frame_index: int, timestamp_s: float) -> None:
+            if live_view is not None and (frame_index % preview_every == 0):
+                live_view.image(cv2.cvtColor(image, cv2.COLOR_BGR2RGB),
+                                caption=f"Live: frame {frame_index}, {timestamp_s:.1f} s", width="stretch")
+
+        result = analyzer.run(video_path, outputs_dir=outputs_dir(run_cfg), video_start=video_start or None,
+                              progress=progress, on_frame=show_frame if live_preview else None)
         st.session_state["run_id"] = result.paths.run_id
         st.cache_data.clear()
         if result.status == "completed":

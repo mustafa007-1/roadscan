@@ -257,6 +257,10 @@ instead of 5, and tracks end after 2 unseen frames (`--max-missed-frames 2`,
 `config/bytetrack_sparse.yaml`) so separate defects are not merged. Frames are named `<route>__NNNNN.jpg`, so after annotation they go through
 `prepare_local.py` with each sequence treated as one route.
 
+**Live view.** Add `--show` to `python -m roadscan analyze` to watch the annotated frames in a
+window while they are processed (press Q to stop; `--show-delay-ms 300` slows down photo
+sequences). In the app, tick **Show live detections while processing** on the Video Analysis page.
+
 Because the view jumps between photos, the tracker can still split one long damaged stretch
 into two defects. `--merge-gap-s 3` joins defects that follow each other within 3 s (crack
 classes together, potholes only with potholes; see `roadscan/pipeline/defect_merge.py`), and

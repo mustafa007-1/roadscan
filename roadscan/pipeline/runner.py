@@ -104,7 +104,10 @@ class VideoAnalyzer:
 
     def run(self, video_path: str | Path, outputs_dir: str | Path | None = None, run_id: str | None = None,
             video_start: str | None = None, progress: ProgressFn | None = None,
-            should_stop: Callable[[], bool] | None = None) -> AnalysisResult:
+            should_stop: Callable[[], bool] | None = None,
+            on_frame: Callable[..., None] | None = None) -> AnalysisResult:
+        """Process a video. ``on_frame(image, stats, frame_index, timestamp_s)``, if given, receives each
+        annotated frame as it is produced (live preview in the app or an OpenCV window)."""
         cfg = self.cfg
         video_path = Path(video_path)
         reader = VideoReader(video_path, stride=cfg.tracking.frame_stride, max_width=cfg.preprocess.max_width)
@@ -158,7 +161,7 @@ class VideoAnalyzer:
                 seen = stage.update(detections, frame.image)
                 processed += 1
                 last_index, last_t = frame.index, frame.timestamp_s
-                if writer is not None:
+                if writer is not None or on_frame is not None:
                     canvas = frame.image.copy()
                     draw_roi_line(canvas, top)
                     for track in seen:
@@ -166,7 +169,10 @@ class VideoAnalyzer:
                             draw_track(canvas, track, cfg.tracking.min_track_frames)
                     if cfg.output.draw_hud:
                         draw_hud(canvas, stage.tracker.stats(), frame.index, frame.timestamp_s)
-                    writer.write(canvas)
+                    if writer is not None:
+                        writer.write(canvas)
+                    if on_frame is not None:
+                        on_frame(canvas, stage.tracker.stats(), frame.index, frame.timestamp_s)
                 if progress is not None:
                     progress(processed, reader.expected_frames, stage.tracker.stats())
         except (ProcessingInterrupted, KeyboardInterrupt) as exc:

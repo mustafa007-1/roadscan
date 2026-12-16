@@ -61,8 +61,38 @@ def _analyze(args: argparse.Namespace) -> int:
             print(f"\r  frame {done}/{total or '?'} {pct}  confirmed defects: {stats.confirmed_defects}  "
                   f"unconfirmed tracks: {stats.unconfirmed_tracks}", end="", flush=True)
 
+    on_frame, should_stop, state = None, None, {"stop": False, "t": None}
+    if args.show:
+        import time
+
+        import cv2
+
+        win = "RoadScan - live (press Q to stop)"
+        cv2.namedWindow(win, cv2.WINDOW_NORMAL)
+
+        def on_frame(image, stats, frame_index, timestamp_s) -> None:
+            now = time.perf_counter()
+            fps = 1.0 / max(now - state["t"], 1e-6) if state["t"] else 0.0
+            state["t"] = now
+            view = image.copy()
+            cv2.putText(view, f"processing {fps:4.1f} FPS", (view.shape[1] - 330, view.shape[0] - 20),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2, cv2.LINE_AA)
+            cv2.imshow(win, view)
+            key = cv2.waitKey(max(1, int(args.show_delay_ms))) & 0xFF
+            if key in (ord("q"), ord("Q"), 27):
+                state["stop"] = True
+
+        def should_stop() -> bool:
+            return state["stop"]
+
     analyzer = VideoAnalyzer(cfg, detector, calibration, gps, model_info=info.__dict__)
-    result = analyzer.run(args.video, video_start=args.video_start, progress=progress)
+    try:
+        result = analyzer.run(args.video, video_start=args.video_start, progress=progress,
+                              should_stop=should_stop, on_frame=on_frame)
+    finally:
+        if args.show:
+            import cv2
+            cv2.destroyAllWindows()
     print()
     s = result.summary
     print(json.dumps({"status": s["status"], "unique_defects": s["total_unique_defects"],
@@ -102,6 +132,10 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--min-track-frames", type=int,
                    help="frames a track needs before it is counted (default 5; lower for sparse photo sequences)")
     a.add_argument("--outputs", help="outputs folder (default: outputs/)")
+    a.add_argument("--show", action="store_true",
+                   help="show the annotated frames live in a window while processing (press Q to stop)")
+    a.add_argument("--show-delay-ms", type=int, default=1,
+                   help="extra pause per frame in the live window, e.g. 500 to slow down a 1-photo-per-second drive")
     a.add_argument("--imgsz", type=int, help="detector input size, e.g. 960 or 1280 (default 640)")
     a.add_argument("--roi-bottom", type=float,
                    help="cut the frame at this fraction of its height (e.g. 0.66 to hide a dashboard)")
