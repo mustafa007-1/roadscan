@@ -63,19 +63,31 @@ def calibration_status(path: Path = DEFAULT_CALIBRATION) -> tuple[bool, str]:
 
 
 def dataset_reports(root: Path = PROJECT_ROOT) -> list[dict]:
+    """Prepared datasets in data/processed/; if there are none (e.g. a fresh clone), the summary of the
+    Colab conversion run kept in docs/results/dataset_report.json."""
     out = []
-    for rep in sorted((root / "data" / "processed").glob("*/dataset_report.json")):
+    reports = sorted((root / "data" / "processed").glob("*/dataset_report.json"))
+    if not reports and (root / "docs" / "results" / "dataset_report.json").exists():
+        reports = [root / "docs" / "results" / "dataset_report.json"]
+    for rep in reports:
         try:
             data = json.loads(rep.read_text())
-            out.append({"name": rep.parent.name, "instances": data.get("instances", {}), "images": data.get("images", {})})
+            out.append({"name": data.get("name", rep.parent.name), "instances": data.get("instances", {}),
+                        "images": data.get("images", {}), "note": data.get("note"), "file": str(rep)})
         except (OSError, json.JSONDecodeError):
             continue
     return out
 
 
+def evaluation_dir(root: Path = PROJECT_ROOT) -> Path:
+    """runs/eval/ when local evaluations exist, otherwise the committed Colab results in docs/results/eval/."""
+    local = root / "runs" / "eval"
+    return local if any(local.glob("*.json")) else root / "docs" / "results" / "eval"
+
+
 def evaluation_results(root: Path = PROJECT_ROOT) -> pd.DataFrame:
     rows = []
-    for f in sorted((root / "runs" / "eval").glob("*.json")):
+    for f in sorted(evaluation_dir(root).glob("*.json")):
         try:
             r = json.loads(f.read_text())
             m = r["metrics"]

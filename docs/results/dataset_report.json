@@ -1,0 +1,21 @@
+{
+  "name": "rdd2022_yolo",
+  "note": "Summary of the dataset conversion run on Colab (training/prepare_dataset.py, seed 42, 85/15 split by country). Numbers copied from docs/RESULTS_LOG.md section 1; the images themselves are not in the repository.",
+  "source": "RDD2022 (CRDDC 2022 release), FigShare, MD5-verified; Japan, India, Czech, United States",
+  "val_frac": 0.15,
+  "seed": 42,
+  "resize_max": 640,
+  "classes": {"D00": "Longitudinal crack", "D10": "Transverse crack", "D20": "Alligator crack", "D40": "Pothole"},
+  "images": {
+    "train": {"images": 21969, "labelled_images": 14472, "background_images": 7497},
+    "val": {"images": 3877, "labelled_images": 2528, "background_images": 1349},
+    "val:Czech": {"images": 424}, "val:India": {"images": 1156}, "val:Japan": {"images": 1576}, "val:United_States": {"images": 721}
+  },
+  "instances": {
+    "train": {"D00": 11271, "D10": 6604, "D20": 7829, "D40": 4927},
+    "val": {"D00": 2071, "D10": 1137, "D20": 1385, "D40": 835}
+  },
+  "skipped_labels": {"D44": 5057, "D50": 3581, "D43": 793, "D01": 179, "D11": 45, "D0w0": 1},
+  "clipped_boxes": 0,
+  "num_errors": 1
+}

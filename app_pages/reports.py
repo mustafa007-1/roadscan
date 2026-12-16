@@ -1,7 +1,7 @@
 import streamlit as st
 
 from app_pages.ui import header, select_run, status_badge
-from roadscan.app_support import evaluation_results
+from roadscan.app_support import evaluation_dir, evaluation_results
 from roadscan.config import PROJECT_ROOT
 
 header("Reports", "Download the outputs of a processed video and view model evaluation results.")
@@ -38,8 +38,8 @@ if ev.empty:
             "on held-out data. Nothing is shown until it has actually been measured.")
 else:
     st.dataframe(ev.drop(columns=["file"]), hide_index=True, width="stretch")
-    for name in ("model_comparison", "domain_gap"):
-        p = PROJECT_ROOT / "runs" / "eval" / f"{name}.md"
+    for name in ("model_comparison", "domain_gap", "uk_domain_gap", "pk_potholes_comparison"):
+        p = evaluation_dir() / f"{name}.md"
         if p.exists():
             st.markdown(f"**{name.replace('_', ' ').title()}**")
             st.markdown(p.read_text())

@@ -1,3 +1,4 @@
+from pathlib import Path
 import pandas as pd
 import streamlit as st
 
@@ -66,6 +67,8 @@ reports = dataset_reports()
 if reports:
     for r in reports:
         st.markdown(f"**{r['name']}**")
+        if r.get("note"):
+            st.caption(r["note"])
         st.dataframe(pd.DataFrame(r["instances"]).T, width="stretch")
 else:
     st.info("No prepared dataset found in `data/processed/`. Prepare RDD2022 with `training/prepare_dataset.py`.")
@@ -76,6 +79,8 @@ if ev.empty:
     st.info("No evaluation results yet (`runs/eval/*.json`). Run `training/evaluate.py` after training. "
             "No metrics are shown until they have actually been measured.")
 else:
+    st.caption(f"Measured results from `{Path(ev['file'].iloc[0]).parent.relative_to(PROJECT_ROOT).as_posix()}` "
+               "(held-out data, `training/evaluate.py`).")
     st.dataframe(ev.drop(columns=["file"]), hide_index=True, width="stretch")
 
 st.subheader("Processing overview")
