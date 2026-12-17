@@ -4,7 +4,7 @@ Final status v1.0 (12 December 2026). Status legend: ❌ not achieved in the pro
 
 *Last updated 12 December 2026. Measured results: [RESULTS_LOG.md](RESULTS_LOG.md).*
 
-Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorch 2.15, Streamlit 1.68 — `pytest`: 90 passed. Training and evaluation: Google Colab, Tesla T4.
+Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorch 2.15, Streamlit 1.68 — `pytest`: 108 passed. Training and evaluation: Google Colab, Tesla T4.
 
 ## Dataset (spec §5)
 | Requirement | Status | Where |
@@ -18,6 +18,7 @@ Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorc
 | Local workflow: frame extraction, CVAT/Roboflow YOLO export, validation, route-wise 70/30 split, no leakage | ✅ | `roadscan/datasets/local.py`, `prepare_local.py` |
 | UK potholes dataset (Mendeley, CC BY 4.0): download, convert to D40, exclude/report invalid labels, clip overhanging boxes, mix with RDD2022 replay | ✅ used | `training/prepare_uk_potholes.py`, `roadscan/datasets/uk_potholes.py` |
 | Islamabad street-level sequences (Mapillary, CC BY-SA 4.0): find, download, real GPS, attribution, stitched video | ✅ used (4 drives) | `training/download_mapillary.py`, `roadscan/datasets/mapillary.py` |
+| Brazilian highway photos (MIT License): pothole masks converted to a D40 test set | ✅ used (735 photos, RESULTS_LOG §17) | `training/prepare_br_highways.py`, `roadscan/datasets/br_highways.py` |
 | Pakistan road-anomaly dataset (Zenodo, CC BY 4.0): pothole class extracted as a D40 test set; refuses to guess class ids | ✅ run: pothole mAP50 0.105 → 0.178 with UK fine-tuning | `training/prepare_pk_potholes.py`, `roadscan/datasets/yolo_subset.py` |
 | Record and annotate the Islamabad set | ❌ not done (future work) | Mapillary frames on Drive can be annotated |
 
@@ -36,7 +37,7 @@ Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorc
 | Requirement | Status |
 |---|---|
 | Video metadata (fps, resolution, duration, codec, creation time), frame sampling, resizing, timestamps, corrupted-frame skipping, unsupported-format errors | ✅ `pipeline/video_reader.py` |
-| Configurable CLAHE + bilateral (small kernel), road ROI below horizon, original-vs-processed comparison; `--no-enhance` for raw frames (as in training) | ✅ `pipeline/preprocessing.py`, app preview |
+| Configurable CLAHE + bilateral (small kernel), road ROI below horizon, original-vs-processed comparison; off by default since 17 Dec (`--enhance` turns it on) | ✅ `pipeline/preprocessing.py`, app preview |
 | Detection objects with frame, timestamp, class id/name, confidence, box; conf/IoU thresholds; ROI filtering; GPU/CPU | ✅ `models/detector.py`, `pipeline/detection_pipeline.py` |
 | Clear "model not trained/not found"; never substitutes COCO/random detections | ✅ tested |
 | ByteTrack via Ultralytics; persistent IDs; class consistency; history; first/last seen; largest box; occlusion | ✅ `models/tracker.py` |
@@ -68,7 +69,7 @@ Verification environment: Python 3.11.18 and 3.13 (CPU), Ultralytics 8.4, PyTorc
 | CSV one row per defect with the suggested columns | ✅ |
 | Summary (totals, classes, severity, GPS coverage, unmeasured, time, FPS) | ✅ |
 | Folium map: severity markers, popups, legend, layers, filters, missing GPS handled | ✅ (needs internet for Leaflet/OSM tiles) |
-| Six Streamlit pages, session state, caching, uploads/downloads, progress, error display, no dead buttons | ✅ tested headless + in Chromium |
+| Seven Streamlit pages, session state, caching, uploads/downloads, progress, error display, no dead buttons | ✅ tested headless + in Chromium |
 
 ## Evaluation (§17)
 | Requirement | Status |

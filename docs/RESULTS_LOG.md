@@ -19,6 +19,11 @@ but misses most damage, both in Islamabad (2–5 of 11 sections, §14–15) and 
 in Bengaluru (0–2 of 12, §16), so the main missing piece is labelled data from the same kind of
 camera footage RoadScan is run on, not only local Pakistani images. Section 7 lists the targets as they stood before the video check.
 
+> **Correction, 17 December 2026.** Sections 10–16 were measured with a tracking bug that was fixed
+> afterwards (section 17). The conf 0.25 runs show no sign of wrongly joined defects, but the old code
+> also failed to count weak defects. The conf 0.15 runs (§11, §14, §15 run E, §16 run F) contain
+> defects joined from unrelated detections and should not be relied on until they are re-run.
+
 ## 1. Dataset (RDD2022 subset)
 
 | Item | Value |
@@ -527,3 +532,73 @@ Conclusions:
 - Consequence for future work: label frames **from the same kind of camera footage** the system
   will be used on (ideally the team's own dashcam), not only more Pakistani images.
 - The reference is AI-generated (21 of 38 rows "unsure"); treat this as supporting evidence.
+
+## 17. Tracking fix, preprocessing default and Brazilian highway test (17 December 2026)
+
+### What was wrong
+
+1. **Two sets of track IDs.** When ByteTrack has no active track in a frame, Ultralytics returns
+   the raw boxes without IDs. RoadScan passed these to its own fallback tracker, which also counts
+   1, 2, 3 ..., so they were added to ByteTrack's track 1, 2, 3 ... The fallback tracker also did
+   not age on frames without detections, so boxes minutes apart could be joined.
+2. **ByteTrack's own confidence limit.** `new_track_thresh` stayed at 0.25 whatever `--conf` was.
+   With `--conf 0.15`, boxes between 0.15 and 0.25 never became ByteTrack tracks; they only
+   appeared through problem 1.
+3. **`fuse_score: true`.** ByteTrack then matches on IoU × confidence and needs 0.3 to accept the
+   second sighting of a new track. A defect at confidence 0.29 cannot reach that even when the boxes
+   overlap perfectly, so a pothole seen steadily for 30 frames was never counted.
+
+The fix: one set of IDs, tracker thresholds that follow `detector.conf`, matching on IoU alone
+(`config/bytetrack_roadscan.yaml`), and weak boxes (down to 0.1) that may continue a track but never
+start one. `tests/test_bytetrack_integration.py` covers each case with the real ByteTrack.
+
+### Which earlier results are affected
+
+A defect whose highest confidence is at or below 0.25 but which spans many frames with few detections is
+the sign of problem 1. It appears in 10 of the 14 defects in the three conf 0.15 result files: 5 of 8 in the
+Islamabad run (for example #1: frames 29–189, 3 detections), 4 of 5 in run E of §15, and the only
+one in run F of §16. The statement in §15 that a lower threshold finds more damaged sections
+(1 → 5) therefore rests mostly on unreliable defects. The conf 0.25 files show no such defects.
+These drives have **not** been re-run yet: their videos are on the team Drive.
+
+### Test data
+
+*Cracks and Potholes in Road Images Dataset* (Passos et al., MIT License): photos from a survey
+vehicle on Brazilian highways, with hand-made pothole masks. Never used for training. The first 735 of
+2,235 photos (by name) were used, with 484 potholes of at least 100 px. `prepare_br_highways.py --limit 735`.
+
+### Pothole detection on single photos (`training/evaluate.py`, D40, conf 0.25)
+
+| Model | Input | CLAHE + bilateral | Precision | Recall | F1 | AP50 |
+|---|---:|---|---:|---:|---:|---:|
+| YOLO11s | 640 | off | 0.603 | 0.188 | 0.287 | 0.250 |
+| YOLO11s | 640 | **on** (old default) | 0.470 | 0.147 | 0.224 | 0.164 |
+| YOLO11s | 1024 | off | 0.569 | 0.273 | 0.369 | **0.313** |
+| UK run 2 | 640 | off | 0.538 | 0.202 | 0.294 | 0.227 |
+
+- Preprocessing lowers every figure, so it is now **off by default** (`--enhance` turns it on).
+- A 1024 px input finds more potholes (recall 0.19 → 0.27) at about 2.3 times the time per image on a
+  CPU. The default stays 640, because §15 found no gain from 1280 on Islamabad and cracks were not scored here.
+- AP50 0.250 against 0.524 on RDD2022 is another domain gap, close to the UK photos (0.285).
+
+### Counting on simulated drives (`training/evaluate_simulated_drive.py`)
+
+Every photo with a large enough pothole (197 photos, 327 potholes) is turned into a 14-frame clip by
+zooming forward. Same weights, 640 px input, five-frame rule.
+
+| Code | CLAHE + bilateral | Conf | Counted | On a labelled pothole | Counted twice | Potholes found | Precision |
+|---|---|---:|---:|---:|---:|---:|---:|
+| v1.0 | on (old default) | 0.25 | 39 | 33 | 0 | 33 (10%) | 0.85 |
+| v1.0 | off | 0.25 | 35 | 30 | 0 | 30 (9%) | 0.86 |
+| fixed | on | 0.25 | 90 | 71 | 3 | 68 (21%) | 0.79 |
+| **fixed** | **off (new default)** | 0.25 | 99 | 85 | 0 | **85 (26%)** | 0.86 |
+| v1.0 | off | 0.15 | 39 | 32 | 1 | 31 (9%) | 0.82 |
+| fixed | off | 0.15 | 131 | 103 | 6 | 97 (30%) | 0.79 |
+
+- The tracking fix gives nearly all of the gain (30 → 85 potholes). Lowering the threshold now
+  has an effect; before, it had almost none (30 → 31).
+- **Limits.** The clips have no motion blur, no change of viewpoint and no occlusion, so this compares
+  settings and is not an accuracy figure for real video. 74% of the potholes are still missed: that is the
+  detector's recall, which only better training data can raise.
+- Matching on IoU alone also makes it easier to join two large damaged patches that overlap in
+  consecutive frames. This is most likely on sparse photo sequences and should be checked in the re-run.

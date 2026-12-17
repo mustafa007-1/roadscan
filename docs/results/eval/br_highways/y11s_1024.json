@@ -1,0 +1,98 @@
+{
+  "name": "y11s_1024",
+  "model_type": "yolo",
+  "weights": "weights/roadscan_yolo11s.pt",
+  "data": "data/processed/br_highways/br_highways.yaml",
+  "split": "val",
+  "imgsz": 1024,
+  "enhanced": false,
+  "evaluated": "2026-12-17T16:04:16",
+  "images_evaluated": 735,
+  "unreadable_images": [],
+  "metrics": {
+    "images": 735,
+    "map50": 0.31281254508472667,
+    "map50_95": 0.13481870722074016,
+    "ap50_per_class": {
+      "D00": null,
+      "D10": null,
+      "D20": null,
+      "D40": 0.31281254508472667
+    },
+    "ap50_95_per_class": {
+      "D00": null,
+      "D10": null,
+      "D20": null,
+      "D40": 0.13481870722074016
+    },
+    "at_conf": {
+      "precision": 0.10122699386503067,
+      "recall": 0.2727272727272727,
+      "f1": 0.1476510067114094,
+      "tp": 132,
+      "fp": 1172,
+      "fn": 352,
+      "gt": 484,
+      "conf": 0.25,
+      "iou": 0.5,
+      "per_class": {
+        "D00": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 257,
+          "fn": 0,
+          "gt": 0
+        },
+        "D10": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 63,
+          "fn": 0,
+          "gt": 0
+        },
+        "D20": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 752,
+          "fn": 0,
+          "gt": 0
+        },
+        "D40": {
+          "precision": 0.5689655172413793,
+          "recall": 0.2727272727272727,
+          "f1": 0.3687150837988827,
+          "tp": 132,
+          "fp": 100,
+          "fn": 352,
+          "gt": 484
+        }
+      }
+    },
+    "best_f1": {
+      "f1": 0.14855739717618172,
+      "conf": 0.3,
+      "precision": 0.1056768558951965,
+      "recall": 0.25
+    },
+    "classes_without_ground_truth": [
+      "D00",
+      "D10",
+      "D20"
+    ]
+  },
+  "speed": {
+    "device": "cpu",
+    "mean_ms_per_image": 329.27,
+    "fps": 3.04,
+    "note": "end-to-end predict() time per image incl. pre/post-processing, first 5 images excluded; 2-core CPU, not comparable with the T4 figures"
+  },
+  "model_size_mb": 19.19,
+  "parameters": 9429340,
+  "peak_gpu_memory_mb": null
+}

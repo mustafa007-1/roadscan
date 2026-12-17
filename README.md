@@ -7,7 +7,7 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 3. grades its **severity** (LOW / MEDIUM / HIGH) from its size relative to the calibrated **lane width**, measured in a bird's-eye view,
 4. attaches a **GPS position** from the phone's GPS log,
 5. writes an **annotated video with a HUD**, a **CSV report** (one row per defect), a **summary** and a **severity-coloured map**,
-6. offers all of this in a six-page **Streamlit** app.
+6. offers all of this in a seven-page **Streamlit** app, which also checks single photos.
 
 ![RoadScan annotated video on an Islamabad drive](docs/examples/islamabad_7Awv/preview.gif)
 *Annotated output on an Islamabad drive (frames 470–624 of the run, 1 photo per frame, sped up). Tracks, severity colours and the HUD are drawn by RoadScan; more in [Example outputs](#example-outputs).*
@@ -27,6 +27,8 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 
 ## Project status
 
+**Update (17 December 2026), after v1.0.** A bug in how RoadScan used ByteTrack was found and fixed, and CLAHE + bilateral preprocessing is now off by default. On simulated drives made from 197 real labelled photos, the same model at the same threshold now counts 85 of 327 potholes instead of 33, at the same precision ([RESULTS_LOG §17](docs/RESULTS_LOG.md)). The Islamabad and Bengaluru results below were produced **before** the fix and have not been re-run; those at conf 0.15 should not be relied on.
+
 **Final status (v1.0, 12 December 2026).** The project is complete as submitted; the items marked ❌ below were not achieved within the project time and are listed honestly with the evidence we have.
 
 *Full numbers: [docs/RESULTS_LOG.md](docs/RESULTS_LOG.md). Raw evaluation files and figures: [docs/results/](docs/results/).*
@@ -34,7 +36,7 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 | Part | State |
 |---|---|
 | Code for every stage (data → training → inference → severity → GPS → reports → map → app) | ✅ implemented |
-| Automated tests (90 unit + integration tests, incl. all 6 app pages and the real Ultralytics/ByteTrack path) | ✅ passing (`pytest`) |
+| Automated tests (108 unit + integration tests, incl. all 7 app pages and the real Ultralytics/ByteTrack path) | ✅ passing (`pytest`) |
 | End-to-end pipeline through YOLO11 + ByteTrack | ✅ verified on a synthetic test video (3 of 3 potholes counted once each) |
 | RDD2022 training: YOLO11n, YOLO11s, Faster R-CNN baseline | ✅ done (Colab T4) |
 | Model evaluation and comparison | ✅ done: **YOLO11s chosen** |
@@ -45,6 +47,7 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 | Settings test + defect merging | ✅ 5 fixed settings on Islamabad; best finds 4–5 of 11 damaged sections; merging removes all double counts (§15) |
 | In-domain check (Bengaluru, India) | ✅ 1,000 photos, AI-generated reference: 0–2 of 12 damaged sections found, so the gap is mainly the camera footage (§16) |
 | Camera calibration | ✅ approximate calibration for one Islamabad drive (`config/calibration_mly7Awv.yaml`, about ±30% length error); ❌ no measured calibration of a team dashcam |
+| Brazilian highway pothole test set (MIT License) | ✅ 735 vehicle-camera photos: pothole AP50 0.250 at 640 px, 0.313 at 1024 px (§17) |
 | Pakistan pothole test set (Zenodo, CC BY 4.0) | ✅ run: pothole mAP50 0.105 (YOLO11s), 0.178 (UK run 2); large domain gap |
 
 ### Detection results (RDD2022 validation, 3,877 images; `training/evaluate.py`, F1 at conf 0.25)
@@ -71,11 +74,11 @@ YOLO11s AP50 by class: D00 0.613 · D10 0.583 · D20 0.666 · D40 0.524.
 
 ### Known gaps
 
-- **Low recall on Islamabad roads:** against a full-drive AI-generated reference (Claude Fable 5.2), RoadScan (conf 0.25) found 2 of 11 confidently damaged sections; every detection it made was on real damage. Better settings (1280 input, conf 0.15) raise this to 4–5 of 11 but no setting meets the target (RESULTS_LOG §15). Defect merging (`--merge-gap-s 3`) removes the double counts. An in-domain drive from Bengaluru, India (a training country) shows the same low recall (0–2 of 12 damaged sections, §16), so the gap comes mainly from the **footage** (wide-angle windscreen cameras, photos 1–2 s apart) and not only from the country.
+- **Low recall on Islamabad roads:** against a full-drive AI-generated reference (Claude Fable 5.2), RoadScan (conf 0.25) found 2 of 11 confidently damaged sections; every detection it made was on real damage. Better settings (1280 input, conf 0.15) raised this to 4–5 of 11, but that run was affected by the tracking bug fixed later (§17); no setting meets the target (RESULTS_LOG §15). Defect merging (`--merge-gap-s 3`) removes the double counts. An in-domain drive from Bengaluru, India (a training country) shows the same low recall (0–2 of 12 damaged sections, §16), so the gap comes mainly from the **footage** (wide-angle windscreen cameras, photos 1–2 s apart) and not only from the country.
 - **Video counting at 1 photo per second:** on the Mapillary drive one long damaged section was split into two defects, and a crack visible in only about 3 photos was missed. Real 30 fps dashcam video should track better, but this was not tested.
 
 - **Domain gap:** YOLO11s scores pothole AP50 0.285 on UK phone photos, against 0.524 on RDD2022. UK fine-tuning raises it to 0.510 but costs some RDD2022 accuracy, so YOLO11s stays the main model (details in the results log).
-- **Speed:** the CLAHE/bilateral enhancement step is slow on Colab's CPU (8.9 FPS on 1080p video). The model was trained without it, so run `analyze --no-enhance` for real-time use.
+- **Preprocessing:** CLAHE + bilateral filtering is off by default. The model was trained on raw images, and on 735 labelled Brazilian photos the filtering lowers pothole AP50 from 0.250 to 0.164 (§17). It is also slow on Colab's CPU (8.9 FPS on 1080p video). Turn it on with `analyze --enhance`.
 - **Pakistani roads:** on 1,136 pothole images from Pakistan, YOLO11s reaches only 0.105 pothole mAP50 (recall 0.08). Locally labelled data is needed.
 - **Potholes (D40)** are the weakest class: fewest training examples, widest variety.
 - **Trained weights are included** in `weights/`: `roadscan_yolo11s.pt` (main model) and `roadscan_yolo11s_uk2.pt` (UK fine-tuned). A clone can run the app straight away. Without it, the app shows "Model not trained / not found" and processes nothing. RoadScan never substitutes COCO detections or invented boxes.
@@ -108,7 +111,7 @@ Class IDs are fixed everywhere (dataset conversion, training, inference, trackin
 
 ```
 dashcam video ─► VideoReader (metadata, frame sampling, resize, timestamps, corrupted-frame skip)
-             ─► Preprocessor (CLAHE + small bilateral filter, road ROI below the horizon)
+             ─► Preprocessor (road ROI below the horizon; optional CLAHE + small bilateral filter)
              ─► YoloDetector (YOLO11 + ByteTrack via Ultralytics; refuses non-road-damage weights)
              ─► DefectTracker (history, majority class, five-frame confirmation, once-only defect IDs,
                                largest box + crop kept for measurement)
@@ -147,16 +150,18 @@ No database, cloud service, authentication or mobile app is involved.
 
 ```
 roadscan/                         (repository root)
-├── app.py                        Streamlit entry point (6 pages)
-├── app_pages/                    dashboard, video_analysis, detection_results, severity_analysis, interactive_map, reports
+├── app.py                        Streamlit entry point (7 pages)
+├── app_pages/                    dashboard, video_analysis, image_detection, detection_results, severity_analysis, interactive_map, reports
 ├── config/
 │   ├── settings.yaml             preprocessing, detector, tracking, GPS, output
+│   ├── bytetrack_roadscan.yaml   default tracker settings (bytetrack_sparse.yaml: ~1 photo per second)
 │   ├── severity.yaml             experimental severity thresholds (lane-width normalised)
 │   └── calibration.yaml          camera calibration (uncalibrated template until you calibrate)
 ├── roadscan/                     the Python package
 │   ├── models/                   detector.py, tracker.py, severity.py, gps.py, faster_rcnn.py
 │   ├── pipeline/                 video_reader.py, preprocessing.py, calibration.py, detection_pipeline.py,
-│   │                             tracking_pipeline.py, geotagging.py, report_generator.py, runner.py
+│   │                             tracking_pipeline.py, geotagging.py, report_generator.py, runner.py,
+│   │                             image_analysis.py (single photos)
 │   ├── visualization/            annotations.py (boxes + HUD), map_visualization.py, charts.py
 │   ├── datasets/                 voc.py, yolo.py, rdd2022.py, local.py
 │   ├── evaluation/               detection_metrics.py, video_evaluation.py
@@ -278,6 +283,17 @@ Zenodo 13832363, **CC BY 4.0**). Only the pothole class is used, mapped to D40, 
 ```bash
 python training/prepare_pk_potholes.py download --out data/raw/pk_anomaly
 python training/prepare_pk_potholes.py convert --src data/raw/pk_anomaly/extracted --out data/processed/pk_potholes
+```
+
+**Brazilian highways** - 2,235 photos from a survey vehicle, with pothole and crack masks
+(*Cracks and Potholes in Road Images Dataset*, Passos et al., **MIT License**). Pothole masks
+become D40 boxes, used only as a **test set** (RESULTS_LOG §17).
+
+```bash
+git clone --depth 1 https://github.com/biankatpas/Cracks-and-Potholes-in-Road-Images-Dataset data/raw/br_highways
+python training/prepare_br_highways.py --src data/raw/br_highways --out data/processed/br_highways
+python training/evaluate.py --weights weights/roadscan_yolo11s.pt --data data/processed/br_highways/br_highways.yaml --split val --name y11s_on_br
+python training/evaluate_simulated_drive.py --data data/processed/br_highways/br_highways.yaml
 ```
 
 **Approximate calibration for an Islamabad drive** - `config/calibration_mly7Awv.yaml`
@@ -402,11 +418,24 @@ Outputs, named `<video>_<timestamp>` (the *run ID*):
 | `outputs/reports/<run>_crops/` | the image region each defect's severity was measured on |
 | `outputs/maps/<run>_map.html` | Folium map (only when defects have GPS positions) |
 
-**CSV columns:** `defect_id, track_id, damage_class, damage_class_name, confidence (mean), max_confidence, class_consistency, severity, severity_measurement_status, severity_reason, normalized_size, normalized_size_metric, estimated_length, estimated_width, estimated_area, crack_width` (all in lane widths) `, estimated_length_m, estimated_width_m, crack_width_m` (only if the real lane width was calibrated) `, distance_ahead_lw, first_seen_timestamp, last_seen_timestamp, representative_timestamp, representative_frame, representative_latitude, representative_longitude, gps_status, gps_sync_method, gps_time_gap_s, total_track_frames, first_frame, last_frame, confirmed_at_frame, box_x1..box_y2`. Unavailable values are empty.
+**CSV columns:** `defect_id, track_id, damage_class, damage_class_name, confidence (mean), max_confidence, class_consistency, severity, severity_measurement_status, severity_reason, normalized_size, normalized_size_metric, estimated_length, estimated_width, estimated_area, crack_width` (all in lane widths) `, estimated_length_m, estimated_width_m, crack_width_m` (only if the real lane width was calibrated) `, distance_ahead_lw, first_seen_timestamp, last_seen_timestamp, representative_timestamp, representative_frame, representative_latitude, representative_longitude, gps_status, gps_sync_method, gps_time_gap_s, total_track_frames, first_frame, last_frame, confirmed_at_frame, box_x1..box_y2, relative_size_pct, size_in_image`. Unavailable values are empty.
+
+**Size in the image.** `relative_size_pct` is the share of the frame covered by the defect's largest box, and `size_in_image` labels it SMALL (< 2%), MEDIUM-SIZED or LARGE (≥ 8%). It needs no calibration, so it still helps to rank defects when severity is NOT MEASURED. It is **not** a severity: the same pothole covers more of the image when the camera is closer.
+
+**Confidence and tracking.** `detector.conf` decides which boxes can start a track. Weaker boxes, down to `detector.track_low_conf` (0.1), may only continue an existing one, for example while a shadow passes over a pothole.
 
 **Counting rule.** A ByteTrack track becomes a defect (and gets its `defect_id`) the moment it has been seen in `tracking.min_track_frames` (= 5) processed frames. That is the only place a defect is counted, so it is counted exactly once. Tracks that never reach five frames (shadows, lane paint, tar seams, flicker) are drawn grey and dashed, listed in `tracks.csv`, and never counted. The class of a defect is the confidence-weighted majority over its history, and its consistency is reported.
 
 **Robustness.** Unsupported formats, corrupted videos and missing files give clear errors. Unreadable frames are skipped and counted. If processing is interrupted (Ctrl+C, or the app stopping), the frames processed so far are still written out with `status: interrupted`.
+
+### Single photos
+
+```bash
+python -m roadscan detect-images path/to/photos/      # a folder, or one image
+# options: --weights --conf --imgsz 960 --device cpu|0 --calibration my_camera.yaml
+```
+
+Writes `outputs/images/<run>/` with the annotated photos, `detections.csv` and `summary.json`. Photos are not tracked, so the same pothole in two photos is two detections. The whole photo is searched, with no horizon crop. Severity is NOT MEASURED unless you pass a calibration made for that camera.
 
 ---
 
@@ -515,6 +544,7 @@ streamlit run app.py
 |---|---|
 | **Dashboard** | project introduction, system status (GPU, libraries, ffmpeg), every model found and whether it is usable, calibration status, dataset statistics, evaluation results, latest run |
 | **Video Analysis** | upload video + GPS log (+ optional calibration file), pick a trained model, set confidence / frame sampling / confirmation frames / device / preprocessing / GPS sync; live progress; clear errors; original-vs-preprocessed preview |
+| **Image Detection** | upload one or more photos, pick a model, input size and confidence; annotated photos, detection table, ZIP download |
 | **Detection Results** | annotated video, unique-defect count, unconfirmed tracks, FPS, processing time, class and severity charts, defect table, track audit |
 | **Severity Analysis** | calibration used, thresholds, per-defect measurements, reasons for NOT MEASURED, the crop each defect was measured on |
 | **Interactive Map** | Folium map with severity layers and legend, filters by severity and class, popups (ID, class, severity, GPS, confidence, measurements) |
@@ -547,7 +577,7 @@ All parameters live in `config/` (defaults in `roadscan/config.py`; unknown keys
 | File / key | Meaning |
 |---|---|
 | `settings.yaml → preprocess` | `max_width`, CLAHE (`clahe`, `clahe_clip_limit`, `clahe_tile_grid`), bilateral (`bilateral`, `bilateral_diameter`, sigmas), `enhance_for_detection`, `horizon_frac`, `crop_to_roi` |
-| `→ detector` | `weights`, `conf`, `iou`, `imgsz`, `device`, `half`, `tracker` (ByteTrack), `class_map` (explicit only), `cpu_fallback_on_oom` |
+| `→ detector` | `weights`, `conf`, `track_low_conf`, `iou`, `imgsz`, `device`, `half`, `tracker` (ByteTrack; its confidence thresholds follow `conf`), `class_map` (explicit only), `cpu_fallback_on_oom` |
 | `→ tracking` | `min_track_frames` (5), `frame_stride`, `max_missed_frames`, `iou_match_threshold`, `class_consistency_warn` |
 | `→ geotag` | `time_offset_s`, `max_gap_s`, `max_speed_kmh`, `max_accuracy_m` |
 | `→ output` | `outputs_dir`, `write_video`, `browser_friendly_video`, `draw_hud`, `draw_unconfirmed`, `save_tracks_csv` |
@@ -561,7 +591,7 @@ The environment variable `ROADSCAN_OUTPUTS_DIR` overrides `output.outputs_dir`.
 ## Testing
 
 ```bash
-pytest            # 84 tests, about 25 s on a laptop CPU
+pytest            # 108 tests, about 25 s on a laptop CPU
 ```
 
 Covered: VOC→YOLO conversion and annotation validation (clipping, zero-area boxes, unknown classes, broken XML, corrupted/missing images); route-wise splitting without leakage; model loading, refusal of COCO-class weights and missing weights; the real Ultralytics + ByteTrack path; video reading (metadata, sampling, corrupted and unsupported files); preprocessing; track IDs, five-frame confirmation and once-only counting; severity grading and every NOT MEASURED reason; calibration math, save/load and rescaling; GPS parsing (CSV/GPX), drift and accuracy filters, interpolation and gaps; CSV and summary generation; map generation; interrupted runs; detection metrics; counting/severity evaluation; and Streamlit start-up plus every page.
@@ -583,6 +613,7 @@ The tests use small **synthetic** inputs (generated road images and videos, a sy
 
 ## Future improvements
 
+- Re-run the Islamabad and Bengaluru drives (notebook Cells 12, 14 and 15b) with the fixed tracker and update RESULTS_LOG §14–16.
 - Record and label video **from the camera RoadScan will be used with** (the team's own dashcam on Islamabad roads; Roboflow export → Cell 7) and fine-tune on it; this is the single most important next step. The Bengaluru check (§16) shows that footage type matters as much as country.
 - A full independent count and severity grading of a complete drive, to test the ±15% counting and ≥ 70% severity targets properly.
 - Measured calibration (lane width and camera height) of the team's own dashcam.

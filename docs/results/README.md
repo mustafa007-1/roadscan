@@ -15,6 +15,8 @@ Absolute paths inside the files (`/content/...`) are the Colab paths at the time
 | `uk_runs_on_rdd.{json,md}`, `uk_runs_on_uk.{json,md}` | comparisons of the three models on each test set |
 | `uk_domain_gap.{json,md}` | YOLO11s vs UK run 2 on the UK photos (regenerated from the JSONs above) |
 | `y11s_on_pk_val.json`, `uk_ft_on_pk_val.json`, `uk_ft2_on_pk_val.json`, `pk_potholes_comparison.{json,md}` | the three models on 1,136 Pakistani pothole images (Zenodo 13832363) |
+| `br_highways/y11s_*.json`, `br_highways/uk_ft2_640.json` | YOLO11s and UK run 2 on 735 Brazilian highway photos. Only potholes are labelled, so use the D40 figures |
+| `br_highways/simulated_drive.json` | counting before and after the tracking fix (`training/evaluate_simulated_drive.py`) |
 
 ## figures/
 
