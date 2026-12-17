@@ -88,6 +88,8 @@ def main() -> int:
     p.add_argument("--conf", type=float, default=0.25, help="confidence threshold for precision/recall/F1")
     p.add_argument("--imgsz", type=int, default=640)
     p.add_argument("--device", default=None)
+    p.add_argument("--enhance", action="store_true",
+                   help="apply the CLAHE + bilateral preprocessing first, to measure its effect (speed then includes it)")
     p.add_argument("--max-images", type=int, default=0)
     p.add_argument("--name", default=None)
     p.add_argument("--out-dir", default=str(PROJECT_ROOT / "runs" / "eval"))
@@ -109,6 +111,15 @@ def main() -> int:
         predict, n_params, _ = yolo_predictor(str(weights), args.imgsz, args.device)
     else:
         predict, n_params, _ = frcnn_predictor(str(weights), args.device)
+
+    if args.enhance:
+        from roadscan.config import load_config
+        from roadscan.pipeline.preprocessing import Preprocessor
+
+        raw_predict, preprocessor = predict, Preprocessor(load_config().preprocess)
+
+        def predict(img):
+            return raw_predict(preprocessor.enhance(img))
 
     try:
         import torch
@@ -148,6 +159,8 @@ def main() -> int:
         "weights": str(weights),
         "data": str(Path(args.data).resolve()),
         "split": args.split,
+        "imgsz": args.imgsz,
+        "enhanced": args.enhance,
         "evaluated": datetime.now().isoformat(timespec="seconds"),
         "images_evaluated": len(gts),
         "unreadable_images": unreadable,

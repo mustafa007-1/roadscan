@@ -146,3 +146,27 @@ def test_sequence_csvs_and_video_feed_the_pipeline(tmp_path):
     fix = log.lookup(2.0, max_gap_s=10)  # frame 1 at 0.5 fps
     assert fix.latitude is not None and abs(fix.longitude - 73.0501) < 1e-6
     assert "photographer" in (tmp_path / "ATTRIBUTION.csv").read_text()
+
+
+def test_br_highways_masks_become_d40_boxes(tmp_path):
+    import cv2
+    import numpy as np
+
+    from roadscan.datasets.br_highways import convert
+    from roadscan.datasets.yolo import load_data_yaml, read_yolo_labels, split_images
+
+    src = tmp_path / "repo" / "Dataset"
+    for name, draw in (("1_A", True), ("2_B", False), ("3_C", True)):
+        d = src / name
+        d.mkdir(parents=True)
+        cv2.imwrite(str(d / f"{name}_RAW.jpg"), np.full((100, 200, 3), 90, np.uint8))
+        mask = np.zeros((100, 200), np.uint8)
+        if draw:
+            mask[40:60, 100:140] = 255   # a pothole
+            mask[5:8, 5:8] = 255         # a speck below min_area_px
+        cv2.imwrite(str(d / f"{name}_POTHOLE.png"), mask)
+    report = convert(tmp_path / "repo", tmp_path / "out")
+    assert (report["images"], report["images_with_potholes"], report["potholes"]) == (3, 2, 2)
+    assert read_yolo_labels(tmp_path / "out" / "labels" / "val" / "1_A.txt").tolist() == [[3, 0.6, 0.5, 0.2, 0.2]]
+    assert len(split_images(load_data_yaml(tmp_path / "out" / "br_highways.yaml"), "val")) == 3
+    assert convert(tmp_path / "repo", tmp_path / "out", limit=1)["images"] == 1
