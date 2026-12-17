@@ -82,3 +82,22 @@ def test_iou_tracker_assigns_stable_ids():
     b = iou.assign([det(1, None, box=(14, 14, 54, 54)), det(1, None, box=(300, 10, 320, 30))])
     assert b[0].track_id == a[0].track_id
     assert b[1].track_id not in (a[0].track_id, a[1].track_id)
+
+
+def test_fallback_ids_expire_on_empty_frames_and_never_mix_with_detector_ids(cfg):
+    from roadscan.models.severity import SeverityEstimator
+    from roadscan.pipeline.tracking_pipeline import TrackingStage
+
+    cfg.tracking.max_missed_frames = 3
+    image = np.zeros((100, 100, 3), np.uint8)
+    stage = TrackingStage(cfg, SeverityEstimator(cfg.severity, None))
+    stage.update([det(0, None)], image)
+    for _ in range(10):
+        stage.update([], image)
+    stage.update([det(11, None)], image)  # same place in the image, long after: another defect
+    assert len(stage.tracker.tracks) == 2 and stage.used_fallback
+
+    stage = TrackingStage(cfg, SeverityEstimator(cfg.severity, None))
+    stage.update([det(0, 1)], image)
+    stage.update([det(1, None, box=(60, 60, 90, 90))], image)  # box the detector's tracker rejected
+    assert stage.tracker.tracks[1].frames_seen == 1 and not stage.used_fallback

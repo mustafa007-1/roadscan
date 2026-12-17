@@ -29,9 +29,16 @@ class TrackingStage:
         )
         self.fallback = IoUTracker(cfg.tracking.iou_match_threshold, cfg.tracking.max_missed_frames)
         self.used_fallback = False
+        self._detector_tracks = False
 
     def update(self, detections: list[Detection], frame: np.ndarray) -> list[Track]:
-        if detections and any(d.track_id is None for d in detections):
+        if any(d.track_id is not None for d in detections):
+            self._detector_tracks = True
+        if self._detector_tracks:
+            # The detector numbers its own tracks; a second set of IDs would collide with them.
+            detections = [d for d in detections if d.track_id is not None]
+        elif detections or self.used_fallback:
+            # Called on empty frames too, so that old tracks expire after max_missed_frames.
             self.used_fallback = True
             self.fallback.assign(detections)
         seen = self.tracker.update(detections, frame)

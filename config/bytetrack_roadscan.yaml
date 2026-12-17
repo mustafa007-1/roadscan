@@ -1,0 +1,17 @@
+# ByteTrack settings for road damage (default tracker of RoadScan).
+#
+# track_high_thresh, track_low_thresh and new_track_thresh below are placeholders:
+# RoadScan replaces them at run time with detector.conf and detector.track_low_conf,
+# so the confidence threshold you choose is also the one that starts a track.
+#
+# fuse_score is false on purpose. When true, ByteTrack multiplies overlap (IoU) by the
+# detection confidence before matching. That suits pedestrian detectors with scores near
+# 0.9; road damage usually scores 0.2-0.6, and a defect below about 0.30 could then never
+# be matched to itself in the next frame, so it was never confirmed or counted.
+tracker_type: bytetrack
+track_high_thresh: 0.25
+track_low_thresh: 0.1
+new_track_thresh: 0.25
+track_buffer: 30
+match_thresh: 0.8
+fuse_score: false

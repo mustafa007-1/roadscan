@@ -32,6 +32,11 @@ severity:
   pothole_width_ratio: [0.10, 0.25]
   pothole_min_grade: MEDIUM
 
+  # Size in the image: share of the frame covered by the box, in percent. Reported as
+  # SMALL / MEDIUM-SIZED / LARGE in its own column, also without a calibration. It is NOT a
+  # severity, because the same pothole looks larger the closer the camera is.
+  relative_size_pct: [2.0, 8.0]
+
   # Crack-pixel extraction inside each defect box
   adaptive_block_size: 31    # odd number
   adaptive_c: 7

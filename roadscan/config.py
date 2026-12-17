@@ -41,7 +41,8 @@ class PreprocessConfig:
     bilateral_sigma_color: float = 30.0
     bilateral_sigma_space: float = 30.0
     # Feed the enhanced frame to the detector (else the detector sees the raw frame).
-    enhance_for_detection: bool = True
+    # Off by default: the models were trained on raw images and score lower on enhanced ones.
+    enhance_for_detection: bool = False
     # Road region of interest starts at this fraction of frame height
     # when the calibration file does not define ``horizon_y``.
     horizon_frac: float = 0.45
@@ -61,8 +62,12 @@ class DetectorConfig:
     # None = automatic (CUDA GPU if available, else CPU); or "cpu", "0", "cuda:0".
     device: str | None = None
     half: bool = False
-    # Ultralytics tracker config file; ByteTrack ships with Ultralytics.
-    tracker: str = "bytetrack.yaml"
+    # Ultralytics tracker config file. Its confidence thresholds are replaced by ``conf``
+    # and ``track_low_conf`` at run time, so ``conf`` always decides what can start a track.
+    tracker: str = "config/bytetrack_roadscan.yaml"
+    # Boxes between this and ``conf`` may continue an existing track but never start one
+    # (ByteTrack's second association step). None = off.
+    track_low_conf: float | None = 0.1
     # Explicit mapping from a model's class names to RoadScan codes, e.g.
     # {"Potholes": "D40"}. Models trained with this repo already use D00/D10/D20/D40,
     # so this is normally empty. Classes that do not map are dropped and reported.
@@ -107,6 +112,9 @@ class SeverityConfig:
     alligator_area_ratio: tuple[float, float] = (0.15, 0.40)    # D20 area / lane width^2
     pothole_width_ratio: tuple[float, float] = (0.10, 0.25)     # D40 width / lane width
     pothole_min_grade: str = "MEDIUM"
+    # Share of the image covered by the box, in %: [SMALL->MEDIUM-SIZED, MEDIUM-SIZED->LARGE].
+    # Reported next to severity, never used for it (it depends on the camera distance).
+    relative_size_pct: tuple[float, float] = (2.0, 8.0)
     # Crack-pixel extraction inside the defect box.
     adaptive_block_size: int = 31
     adaptive_c: float = 7.0
@@ -208,13 +216,16 @@ def validate_config(cfg: RoadScanConfig) -> None:
         raise ValueError("tracking.frame_stride must be >= 1")
     if not 0.0 < cfg.detector.conf < 1.0:
         raise ValueError("detector.conf must be between 0 and 1")
+    if cfg.detector.track_low_conf is not None and not 0.0 < cfg.detector.track_low_conf < 1.0:
+        raise ValueError("detector.track_low_conf must be between 0 and 1, or null")
     if not 0.0 < cfg.preprocess.horizon_frac < 1.0:
         raise ValueError("preprocess.horizon_frac must be between 0 and 1")
     if not cfg.preprocess.horizon_frac < cfg.preprocess.roi_bottom_frac <= 1.0:
         raise ValueError("preprocess.roi_bottom_frac must be above horizon_frac and at most 1")
     if cfg.tracking.merge_gap_s < 0:
         raise ValueError("tracking.merge_gap_s must be >= 0")
-    for name in ("linear_length_ratio", "crack_width_ratio", "alligator_area_ratio", "pothole_width_ratio"):
+    for name in ("linear_length_ratio", "crack_width_ratio", "alligator_area_ratio", "pothole_width_ratio",
+                 "relative_size_pct"):
         low, high = getattr(cfg.severity, name)
         if not 0 <= low < high:
             raise ValueError(f"severity.{name} must be [low, high] with 0 <= low < high")

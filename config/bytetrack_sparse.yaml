@@ -1,10 +1,12 @@
 # ByteTrack settings for sparse photo sequences (e.g. Mapillary, about 1 frame per second).
 # Photos are metres apart, so a track that is not seen for a few frames is a different
 # object; the default track_buffer (30 frames) would merge separate defects.
+# The three confidence thresholds are replaced at run time, and fuse_score is false for
+# the reason given in bytetrack_roadscan.yaml.
 tracker_type: bytetrack
 track_high_thresh: 0.25
 track_low_thresh: 0.1
 new_track_thresh: 0.25
 track_buffer: 3
 match_thresh: 0.8
-fuse_score: true
+fuse_score: false

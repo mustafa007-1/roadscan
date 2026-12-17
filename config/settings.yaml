@@ -10,7 +10,8 @@ preprocess:
   bilateral_diameter: 5
   bilateral_sigma_color: 30
   bilateral_sigma_space: 30
-  enhance_for_detection: true
+  enhance_for_detection: false   # true feeds the CLAHE/bilateral frame to the detector; the model was trained
+                             # on raw images and scores lower with it (docs/RESULTS_LOG.md section 17)
   horizon_frac: 0.45         # road ROI top if calibration.yaml has no horizon_y
   crop_to_roi: true          # detect only below the horizon
 
@@ -21,7 +22,8 @@ detector:
   imgsz: 640
   device: null               # null = auto (GPU if available) | "cpu" | "0"
   half: false                # FP16 inference (GPU only)
-  tracker: bytetrack.yaml    # ByteTrack via Ultralytics
+  tracker: config/bytetrack_roadscan.yaml   # ByteTrack via Ultralytics, tuned for low-confidence road damage
+  track_low_conf: 0.1        # weaker boxes (down to this) may continue a track, never start one; null = off
   class_map: {}              # only for models whose class names are not D00/D10/D20/D40
   cpu_fallback_on_oom: true
 

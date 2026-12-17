@@ -12,11 +12,13 @@ Safety rules enforced here:
 from __future__ import annotations
 
 import os
+import tempfile
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+import yaml
 
 from roadscan.classes import CLASS_CODES, CLASS_NAMES, CODE_TO_ID
 from roadscan.config import DetectorConfig, PROJECT_ROOT
@@ -128,6 +130,30 @@ def inspect_model(weights: str | Path, class_map: dict[str, str] | None = None) 
     return info
 
 
+def tracker_settings(cfg: DetectorConfig) -> dict[str, Any]:
+    """The tracker YAML with its confidence thresholds tied to the detector's.
+
+    ByteTrack has its own thresholds for starting a track (0.25 by default). Left alone they
+    silently override ``detector.conf``: with conf 0.15, boxes between 0.15 and 0.25 are
+    detected but can never become tracks.
+    """
+    path = Path(cfg.tracker)
+    if not path.exists() and (PROJECT_ROOT / path).exists():
+        path = PROJECT_ROOT / path
+    if not path.exists():  # a name such as "bytetrack.yaml" that ships with Ultralytics
+        from ultralytics.utils.checks import check_yaml
+
+        path = Path(check_yaml(str(cfg.tracker)))
+    settings = yaml.safe_load(path.read_text(encoding="utf-8"))
+    settings["track_high_thresh"] = settings["new_track_thresh"] = cfg.conf
+    settings["track_low_thresh"] = _lowest_conf(cfg)
+    return settings
+
+
+def _lowest_conf(cfg: DetectorConfig) -> float:
+    return cfg.conf if cfg.track_low_conf is None else min(cfg.track_low_conf, cfg.conf)
+
+
 def _is_cuda_oom(exc: BaseException) -> bool:
     try:
         import torch
@@ -166,18 +192,36 @@ class YoloDetector:
         self.device = cfg.device
         self.on_cpu_fallback = False
         self._id_lookup = {mid: CODE_TO_ID[code] for mid, code in self.mapping.items()}
+        self._tracker_file: str | None = None
 
     @property
     def model_size_mb(self) -> float:
         return round(os.path.getsize(self.weights_path) / 1e6, 2)
 
     def reset_tracker(self) -> None:
-        """Forget all tracks (call before each new video)."""
+        """Forget all tracks (call before each new video).
+
+        The tracker itself is dropped, not just cleared, so that a detector reused with a
+        new confidence or tracker file (as the app does) does not keep the old settings.
+        """
+        if self._tracker_file is not None:
+            Path(self._tracker_file).unlink(missing_ok=True)
+            self._tracker_file = None
         predictor = getattr(self.model, "predictor", None)
-        for tracker in getattr(predictor, "trackers", None) or []:
-            tracker.reset()
-        if predictor is not None and hasattr(predictor, "vid_path"):
-            predictor.vid_path = [None]
+        if predictor is not None:
+            if hasattr(predictor, "trackers"):
+                del predictor.trackers
+            if hasattr(predictor, "vid_path"):
+                predictor.vid_path = [None]
+
+    def _tracker_yaml(self) -> str:
+        """Ultralytics only accepts tracker settings as a file, so write ours to a temporary one."""
+        if self._tracker_file is None or not Path(self._tracker_file).exists():
+            with tempfile.NamedTemporaryFile("w", prefix="roadscan_tracker_", suffix=".yaml", delete=False,
+                                             encoding="utf-8") as fh:
+                yaml.safe_dump(tracker_settings(self.cfg), fh)
+            self._tracker_file = fh.name
+        return self._tracker_file
 
     def _run(self, image: np.ndarray, track: bool):
         kwargs = dict(conf=self.cfg.conf, iou=self.cfg.iou, imgsz=self.cfg.imgsz, verbose=False,
@@ -185,7 +229,8 @@ class YoloDetector:
         if self.cfg.half and self.device != "cpu":
             kwargs["half"] = True  # FP16 on GPU only; omitted otherwise (deprecated no-op in new Ultralytics)
         if track:
-            return self.model.track(image, persist=True, tracker=self.cfg.tracker, **kwargs)
+            kwargs["conf"] = _lowest_conf(self.cfg)  # ByteTrack itself applies cfg.conf to new tracks
+            return self.model.track(image, persist=True, tracker=self._tracker_yaml(), **kwargs)
         return self.model.predict(image, **kwargs)
 
     def detect(self, image: np.ndarray, frame_index: int = 0, timestamp_s: float = 0.0,
@@ -206,6 +251,11 @@ class YoloDetector:
                 pass
             self.device, self.on_cpu_fallback = "cpu", True
             results = self._run(image, track)
+        if track and results[0].boxes is not None and results[0].boxes.id is None:
+            # When no track is active, Ultralytics hands back the raw boxes without IDs: boxes
+            # ByteTrack just declined to track. Passing them on would let the IoU fallback number
+            # them 1, 2, 3 ..., the same IDs ByteTrack uses, and mix unrelated defects together.
+            return []
         return self._to_detections(results[0], frame_index, timestamp_s, y_offset)
 
     def _to_detections(self, result, frame_index: int, timestamp_s: float, y_offset: int) -> list[Detection]:
