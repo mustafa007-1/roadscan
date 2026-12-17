@@ -71,7 +71,7 @@ def dataset_reports(root: Path = PROJECT_ROOT) -> list[dict]:
         reports = [root / "docs" / "results" / "dataset_report.json"]
     for rep in reports:
         try:
-            data = json.loads(rep.read_text())
+            data = json.loads(rep.read_text(encoding="utf-8"))
             out.append({"name": data.get("name", rep.parent.name), "instances": data.get("instances", {}),
                         "images": data.get("images", {}), "note": data.get("note"), "file": str(rep)})
         except (OSError, json.JSONDecodeError):
@@ -89,7 +89,7 @@ def evaluation_results(root: Path = PROJECT_ROOT) -> pd.DataFrame:
     rows = []
     for f in sorted(evaluation_dir(root).glob("*.json")):
         try:
-            r = json.loads(f.read_text())
+            r = json.loads(f.read_text(encoding="utf-8"))
             m = r["metrics"]
         except (OSError, json.JSONDecodeError, KeyError, TypeError):
             continue
@@ -127,7 +127,7 @@ class RunView:
 def load_run(run_id: str, outputs_dir: str | Path) -> RunView:
     outputs = Path(outputs_dir)
     reports = outputs / "reports"
-    summary = json.loads((reports / f"{run_id}_summary.json").read_text())
+    summary = json.loads((reports / f"{run_id}_summary.json").read_text(encoding="utf-8"))
     defects = pd.read_csv(reports / f"{run_id}_defects.csv")
     tracks_path = reports / f"{run_id}_tracks.csv"
     tracks = pd.read_csv(tracks_path) if tracks_path.exists() and tracks_path.stat().st_size > 1 else None

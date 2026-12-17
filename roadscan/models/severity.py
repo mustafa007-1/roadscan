@@ -27,6 +27,7 @@ from skimage.morphology import skeletonize
 from roadscan.classes import LINEAR_CRACK_CODES, POTHOLE_CODE, CRACK_CODES, Severity
 from roadscan.config import SeverityConfig
 from roadscan.pipeline.calibration import Calibration
+from roadscan.utils.helpers import box_area
 
 
 @dataclass
@@ -74,6 +75,17 @@ def grade(value: float, thresholds: tuple[float, float]) -> Severity:
     if value >= low_med:
         return Severity.MEDIUM
     return Severity.LOW
+
+
+def relative_size(xyxy, width: int, height: int, thresholds_pct: tuple[float, float]) -> tuple[float, str]:
+    """Share of the image a box covers (%), and SMALL / MEDIUM-SIZED / LARGE.
+
+    Needs no calibration, so it is available when severity is NOT MEASURED. It is not a
+    severity: it depends on how close the camera is, and a box is larger than the damage in it.
+    """
+    pct = 100.0 * box_area(xyxy) / (width * height)
+    low, high = thresholds_pct
+    return round(pct, 2), "LARGE" if pct >= high else "MEDIUM-SIZED" if pct >= low else "SMALL"
 
 
 def analyze_crack(crop_bgr: np.ndarray, cfg: SeverityConfig) -> CrackMeasurement:

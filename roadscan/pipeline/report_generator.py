@@ -14,6 +14,7 @@ import pandas as pd
 
 from roadscan.classes import CLASS_CODES, CLASS_NAMES, Severity
 from roadscan.models.gps import GPSFix
+from roadscan.models.severity import relative_size
 from roadscan.models.tracker import Track
 
 DEFECT_COLUMNS = [
@@ -24,7 +25,7 @@ DEFECT_COLUMNS = [
     "first_seen_timestamp", "last_seen_timestamp", "representative_timestamp", "representative_frame",
     "representative_latitude", "representative_longitude", "gps_status", "gps_sync_method", "gps_time_gap_s",
     "total_track_frames", "first_frame", "last_frame", "confirmed_at_frame",
-    "box_x1", "box_y1", "box_x2", "box_y2",
+    "box_x1", "box_y1", "box_x2", "box_y2", "relative_size_pct", "size_in_image",
 ]
 
 
@@ -32,12 +33,15 @@ def _r(v, nd=4):
     return round(float(v), nd) if v is not None else None
 
 
-def defects_dataframe(tracks: list[Track], fixes: dict[int, GPSFix]) -> pd.DataFrame:
+def defects_dataframe(tracks: list[Track], fixes: dict[int, GPSFix], frame_size: tuple[int, int] | None = None,
+                      size_thresholds_pct: tuple[float, float] = (2.0, 8.0)) -> pd.DataFrame:
+    """One row per confirmed defect. ``frame_size`` (width, height) fills the size-in-image columns."""
     rows = []
     for t in tracks:
         sev = t.severity
         fix = fixes.get(t.track_id) or GPSFix(None, None, "no_gps_log")
         box = t.best_xyxy or (None,) * 4
+        pct, size = relative_size(t.best_xyxy, *frame_size, size_thresholds_pct) if frame_size and t.best_xyxy else (None, None)
         rows.append({
             "defect_id": t.defect_id,
             "track_id": t.track_id,
@@ -73,6 +77,7 @@ def defects_dataframe(tracks: list[Track], fixes: dict[int, GPSFix]) -> pd.DataF
             "last_frame": t.last_frame,
             "confirmed_at_frame": t.confirmed_at_frame,
             "box_x1": _r(box[0], 1), "box_y1": _r(box[1], 1), "box_x2": _r(box[2], 1), "box_y2": _r(box[3], 1),
+            "relative_size_pct": pct, "size_in_image": size,
         })
     return pd.DataFrame(rows, columns=DEFECT_COLUMNS)
 
@@ -135,5 +140,5 @@ def write_reports(df: pd.DataFrame, tracks_df: pd.DataFrame | None, summary: dic
     df.to_csv(paths.defects_csv, index=False)
     if tracks_df is not None:
         tracks_df.to_csv(paths.tracks_csv, index=False)
-    Path(paths.summary_json).write_text(json.dumps(summary, indent=2, default=str))
-    Path(paths.summary_md).write_text(summary_markdown(summary))
+    Path(paths.summary_json).write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
+    Path(paths.summary_md).write_text(summary_markdown(summary), encoding="utf-8")

@@ -17,6 +17,7 @@ st.set_page_config(page_title="RoadScan", page_icon=":material/road:", layout="w
 pages = [
     st.Page("app_pages/dashboard.py", title="Dashboard", icon=":material/dashboard:", default=True),
     st.Page("app_pages/video_analysis.py", title="Video Analysis", icon=":material/upload_file:"),
+    st.Page("app_pages/image_detection.py", title="Image Detection", icon=":material/image_search:"),
     st.Page("app_pages/detection_results.py", title="Detection Results", icon=":material/insights:"),
     st.Page("app_pages/severity_analysis.py", title="Severity Analysis", icon=":material/straighten:"),
     st.Page("app_pages/interactive_map.py", title="Interactive Map", icon=":material/map:"),

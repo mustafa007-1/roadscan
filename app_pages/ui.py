@@ -2,10 +2,43 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import streamlit as st
 
-from roadscan.app_support import available_runs, load_run, outputs_dir
-from roadscan.config import load_config
+from roadscan.app_support import available_runs, find_weights, load_run, outputs_dir
+from roadscan.config import PROJECT_ROOT, RoadScanConfig, load_config
+from roadscan.models.detector import YoloDetector
+
+
+@st.cache_resource(show_spinner="Loading the detection model ...")
+def get_detector(weights: str, mtime: float, device: str | None, class_map: tuple) -> YoloDetector:
+    """One loaded model, shared by the Image Detection and Video Analysis pages."""
+    cfg = load_config()
+    cfg.detector.weights, cfg.detector.device, cfg.detector.class_map = weights, device, dict(class_map)
+    return YoloDetector(cfg.detector)
+
+
+IMGSZ_HELP = ("Larger input finds more small or distant potholes but is slower, "
+              "and can miss some cracks (docs/RESULTS_LOG.md, section 17)")
+
+
+def imgsz_choice(container, cfg: RoadScanConfig) -> int:
+    sizes = sorted({640, 960, 1280, int(cfg.detector.imgsz)})
+    return container.selectbox("Detector input size (px)", sizes, index=sizes.index(int(cfg.detector.imgsz)), help=IMGSZ_HELP)
+
+
+def weight_choice(container, cfg: RoadScanConfig) -> Path:
+    """Model picker. Stops the page with an explanation if no trained weights exist."""
+    weights = find_weights()
+    if not weights:
+        st.error("**Model not trained / not found.** Processing is unavailable until trained RoadScan weights exist "
+                 "in `weights/` (see Dashboard and README). RoadScan never substitutes generic detections.")
+        st.stop()
+    labels = {(str(w.relative_to(PROJECT_ROOT)) if w.is_relative_to(PROJECT_ROOT) else str(w)): w for w in weights}
+    default = Path(cfg.detector.weights)
+    index = next((i for i, w in enumerate(labels.values()) if w == PROJECT_ROOT / default), 0)
+    return labels[container.selectbox("Trained model", list(labels), index=index)]
 
 
 @st.cache_data(show_spinner=False)

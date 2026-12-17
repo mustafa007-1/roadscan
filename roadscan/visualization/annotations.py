@@ -32,13 +32,14 @@ def dashed_rectangle(img: np.ndarray, p1, p2, color, thickness: int = 2, dash: i
 
 
 def _label(img: np.ndarray, text: str, x: int, y: int, color, scale: float) -> None:
-    (tw, th), base = cv2.getTextSize(text, FONT, scale, 1)
+    thick = max(1, int(round(scale)))
+    (tw, th), base = cv2.getTextSize(text, FONT, scale, thick)
     y_top = y - th - base - 4
     if y_top < 0:
         y_top, y = y, y + th + base + 4
     x = int(np.clip(x, 0, max(0, img.shape[1] - tw - 6)))
     cv2.rectangle(img, (x, y_top), (x + tw + 6, y), color, -1)
-    cv2.putText(img, text, (x + 3, y - base - 2), FONT, scale, (255, 255, 255), 1, cv2.LINE_AA)
+    cv2.putText(img, text, (x + 3, y - base - 2), FONT, scale, (255, 255, 255), thick, cv2.LINE_AA)
 
 
 def draw_track(img: np.ndarray, track, min_track_frames: int, scale: float = 0.5) -> None:
@@ -59,6 +60,17 @@ def draw_track(img: np.ndarray, track, min_track_frames: int, scale: float = 0.5
     else:
         cv2.rectangle(img, (x1, y1), (x2, y2), color, 3, cv2.LINE_AA)
     _label(img, text, x1, y1, color, scale)
+
+
+def draw_detection(img: np.ndarray, det, severity: Severity, size_pct: float) -> None:
+    """Draw one still-photo detection: severity colour if it was measured, else the class colour."""
+    x1, y1, x2, y2 = (int(round(v)) for v in det.xyxy)
+    measured = severity != Severity.UNMEASURED
+    color = SEVERITY_BGR[severity] if measured else CLASS_BGR[det.class_code]
+    note = severity.value if measured else f"{size_pct:.1f}% of image"
+    k = max(1.0, img.shape[1] / 1280)  # keep lines and text readable on 12 MP phone photos
+    cv2.rectangle(img, (x1, y1), (x2, y2), color, int(round(2 * k)), cv2.LINE_AA)
+    _label(img, f"{det.class_code} {SHORT_NAMES[det.class_code]} {det.confidence:.2f} | {note}", x1, y1, color, 0.5 * k)
 
 
 def draw_hud(img: np.ndarray, stats, frame_index: int, timestamp_s: float, scale: float | None = None) -> None:

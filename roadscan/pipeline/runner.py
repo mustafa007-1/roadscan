@@ -204,7 +204,7 @@ class VideoAnalyzer:
         elif clock.method == "none":
             warnings.append("GPS log has absolute times but the video start time is unknown; "
                             "give --video-start (or set the start time in the app).")
-        defects = defects_dataframe(confirmed, fixes)
+        defects = defects_dataframe(confirmed, fixes, (width, height), cfg.severity.relative_size_pct)
         if cfg.tracking.merge_gap_s > 0 and not defects.empty:
             before = len(defects)
             defects = merge_defects(defects, cfg.tracking.merge_gap_s, cfg.tracking.merge_crack_classes)

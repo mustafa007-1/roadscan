@@ -1,6 +1,7 @@
 """Command-line video analysis.
 
     python -m roadscan analyze path/to/dashcam.mp4 --gps path/to/gps.csv
+    python -m roadscan detect-images path/to/photos/
     python -m roadscan check-model weights/roadscan_yolo11s.pt
 """
 
@@ -29,8 +30,8 @@ def _analyze(args: argparse.Namespace) -> int:
         overrides["detector"]["device"] = args.device
     if args.stride:
         overrides["tracking"]["frame_stride"] = args.stride
-    if args.no_enhance:
-        overrides["preprocess"]["enhance_for_detection"] = False
+    if args.enhance is not None:
+        overrides["preprocess"]["enhance_for_detection"] = args.enhance
     if args.no_video:
         overrides["output"]["write_video"] = False
     if args.max_missed_frames:
@@ -102,6 +103,25 @@ def _analyze(args: argparse.Namespace) -> int:
     return 0 if result.status == "completed" else 2
 
 
+def _detect_images(args: argparse.Namespace) -> int:
+    from roadscan.models.detector import YoloDetector
+    from roadscan.pipeline.calibration import load_calibration
+    from roadscan.pipeline.image_analysis import ImageAnalyzer, find_images
+
+    detector_opts = {k: v for k, v in (("weights", args.weights), ("conf", args.conf), ("device", args.device),
+                                       ("imgsz", args.imgsz)) if v is not None}
+    cfg = load_config(args.settings, args.severity, {"detector": detector_opts,
+                                                     "output": {"outputs_dir": args.outputs} if args.outputs else {}})
+    images = find_images(args.source)
+    analyzer = ImageAnalyzer(cfg, YoloDetector(cfg.detector), load_calibration(args.calibration))
+    result = analyzer.run(images, progress=lambda i, n: print(f"\r  image {i}/{n}", end="", flush=True))
+    print()
+    print(json.dumps({k: result.summary[k] for k in ("images", "images_with_damage", "detections", "class_distribution",
+                                                     "severity_distribution", "note", "warnings")}
+                     | {"outputs": str(result.out_dir)}, indent=2))
+    return 0
+
+
 def _check_model(args: argparse.Namespace) -> int:
     from roadscan.models.detector import inspect_model
 
@@ -123,8 +143,8 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--conf", type=float, help="override detector.conf")
     a.add_argument("--device", help="cpu, 0, cuda:0 ...")
     a.add_argument("--stride", type=int, help="process every Nth frame")
-    a.add_argument("--no-enhance", action="store_true",
-                   help="feed the detector raw frames (no CLAHE/bilateral) - matches how the model was trained, and is faster")
+    a.add_argument("--enhance", action=argparse.BooleanOptionalAction, default=None,
+                   help="feed the detector CLAHE/bilateral-filtered frames (default: raw frames, as in training)")
     a.add_argument("--no-video", action="store_true", help="skip writing the annotated video (faster; reports only)")
     a.add_argument("--max-missed-frames", type=int,
                    help="frames a track may go unseen before it ends (default 30; use 2-3 for ~1 fps photo sequences)")
@@ -145,6 +165,17 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--severity", default=str(DEFAULT_SEVERITY))
     a.add_argument("--calibration", default=str(DEFAULT_CALIBRATION))
     a.set_defaults(func=_analyze)
+    i = sub.add_parser("detect-images", help="detect damage in a photo or a folder of photos")
+    i.add_argument("source", help="an image, or a folder of images")
+    i.add_argument("--weights", help="override detector.weights")
+    i.add_argument("--conf", type=float, help="override detector.conf")
+    i.add_argument("--device", help="cpu, 0, cuda:0 ...")
+    i.add_argument("--imgsz", type=int, help="detector input size (default 640)")
+    i.add_argument("--outputs", help="outputs folder (default: outputs/)")
+    i.add_argument("--calibration", help="calibration made for this camera (without it severity is NOT MEASURED)")
+    i.add_argument("--settings", default=str(DEFAULT_SETTINGS))
+    i.add_argument("--severity", default=str(DEFAULT_SEVERITY))
+    i.set_defaults(func=_detect_images)
     c = sub.add_parser("check-model", help="check whether weights are a usable RoadScan model")
     c.add_argument("weights", nargs="?")
     c.add_argument("--settings", default=str(DEFAULT_SETTINGS))

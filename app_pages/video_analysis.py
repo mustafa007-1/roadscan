@@ -4,11 +4,11 @@ from pathlib import Path
 import cv2
 import streamlit as st
 
-from app_pages.ui import header
-from roadscan.app_support import calibration_status, find_weights, outputs_dir
+from app_pages.ui import get_detector, header, imgsz_choice, weight_choice
+from roadscan.app_support import calibration_status, outputs_dir
 from roadscan.config import DEFAULT_CALIBRATION, PROJECT_ROOT, load_config
 from roadscan.errors import RoadScanError
-from roadscan.models.detector import YoloDetector, inspect_model
+from roadscan.models.detector import inspect_model
 from roadscan.models.gps import load_gps_log
 from roadscan.pipeline.calibration import load_calibration
 from roadscan.pipeline.preprocessing import Preprocessor, roi_top, side_by_side
@@ -18,13 +18,6 @@ from roadscan.utils.file_manager import safe_stem
 from roadscan.utils.validation import VIDEO_EXTENSIONS
 
 UPLOAD_DIR = PROJECT_ROOT / "data" / "uploads"
-
-
-@st.cache_resource(show_spinner="Loading the detection model ...")
-def get_detector(weights: str, mtime: float, device: str | None, class_map: tuple):
-    cfg = load_config()
-    cfg.detector.weights, cfg.detector.device, cfg.detector.class_map = weights, device, dict(class_map)
-    return YoloDetector(cfg.detector)
 
 
 def save_upload(upload, folder: Path) -> Path:
@@ -38,19 +31,13 @@ def save_upload(upload, folder: Path) -> Path:
 header("Video Analysis", "Upload a dashcam video (and its GPS log), choose a trained model, and process it.")
 
 cfg = load_config()
-weights = find_weights()
-if not weights:
-    st.error("**Model not trained / not found.** Processing is unavailable until trained RoadScan weights exist "
-             "in `weights/` (see Dashboard and README). RoadScan never substitutes generic detections.")
-    st.stop()
-
 with st.form("analysis"):
     c1, c2 = st.columns(2)
     video = c1.file_uploader("Dashcam video", type=[e.lstrip(".") for e in sorted(VIDEO_EXTENSIONS)])
     gps = c2.file_uploader("GPS log (optional, .csv or .gpx)", type=["csv", "gpx"])
-    labels = [str(w.relative_to(PROJECT_ROOT)) if w.is_relative_to(PROJECT_ROOT) else str(w) for w in weights]
-    default = labels.index(cfg.detector.weights) if cfg.detector.weights in labels else 0
-    model_choice = st.selectbox("Trained model", labels, index=default)
+    m1, m2 = st.columns([2, 1])
+    wpath = weight_choice(m1, cfg)
+    imgsz = imgsz_choice(m2, cfg)
     c3, c4, c5 = st.columns(3)
     conf = c3.slider("Confidence threshold", 0.05, 0.90, float(cfg.detector.conf), 0.05)
     stride = c4.number_input("Process every Nth frame", 1, 10, int(cfg.tracking.frame_stride))
@@ -58,7 +45,8 @@ with st.form("analysis"):
     c6, c7, c8 = st.columns(3)
     device = c6.selectbox("Device", ["auto", "cpu", "0"], help="auto = GPU if available")
     max_width = c7.selectbox("Max processing width", [1280, 960, 1920, 640], index=0)
-    clahe = c8.checkbox("CLAHE + bilateral preprocessing", value=cfg.preprocess.clahe)
+    clahe = c8.checkbox("CLAHE + bilateral preprocessing", value=cfg.preprocess.enhance_for_detection,
+                        help="Off is better with the included models: they were trained on unprocessed images")
     c9, c10 = st.columns(2)
     live_preview = c9.checkbox("Show live detections while processing", value=True,
                                help="Shows each annotated frame as it is processed (real-time view)")
@@ -91,12 +79,11 @@ if submitted:
             st.write(f"GPS log: {len(gps_log)} valid fixes" + (f" - {'; '.join(gps_log.notes)}" if gps_log.notes else ""))
         calibration = load_calibration(save_upload(cal_upload, session_dir) if cal_upload else DEFAULT_CALIBRATION)
 
-        overrides = {"detector": {"weights": model_choice, "conf": conf, "device": None if device == "auto" else device},
+        overrides = {"detector": {"weights": str(wpath), "conf": conf, "imgsz": imgsz, "device": None if device == "auto" else device},
                      "tracking": {"frame_stride": int(stride), "min_track_frames": int(min_frames)},
-                     "preprocess": {"max_width": int(max_width), "clahe": clahe, "bilateral": clahe},
+                     "preprocess": {"max_width": int(max_width), "enhance_for_detection": clahe},
                      "geotag": {"time_offset_s": float(offset)}}
         run_cfg = load_config(overrides=overrides)
-        wpath = PROJECT_ROOT / model_choice if not Path(model_choice).is_absolute() else Path(model_choice)
         info = inspect_model(wpath, run_cfg.detector.class_map)
         if not info.usable:
             st.error(f"Model unavailable: {info.message}")
@@ -141,7 +128,8 @@ if submitted:
 
 st.divider()
 st.subheader("Preprocessing preview")
-st.caption("Compare an original frame with the preprocessed frame the detector sees (and the road ROI line).")
+st.caption("Compare an original frame with its preprocessed version (and the road ROI line). The detector only "
+           "sees the preprocessed version if CLAHE + bilateral preprocessing is ticked above.")
 prev = st.file_uploader("Video for preview", type=[e.lstrip(".") for e in sorted(VIDEO_EXTENSIONS)], key="preview")
 if prev is not None:
     p = save_upload(prev, UPLOAD_DIR / "preview")

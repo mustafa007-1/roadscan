@@ -28,7 +28,7 @@ if run is not None:
             col.caption(f"{label}: not available for this run")
     md = run.path("summary_md")
     if md.exists():
-        st.markdown(md.read_text())
+        st.markdown(md.read_text(encoding="utf-8"))
 
 st.divider()
 st.subheader("Model evaluation results")
@@ -42,7 +42,7 @@ else:
         p = evaluation_dir() / f"{name}.md"
         if p.exists():
             st.markdown(f"**{name.replace('_', ' ').title()}**")
-            st.markdown(p.read_text())
+            st.markdown(p.read_text(encoding="utf-8"))
             png = p.with_suffix(".png")
             if png.exists():
                 st.image(str(png))

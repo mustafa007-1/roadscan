@@ -7,7 +7,8 @@ from synthetic import BlobDetector, make_drive_video, write_gps_csv
 
 pytestmark = pytest.mark.skipif(not (HAS_STREAMLIT and HAS_FOLIUM), reason="streamlit / folium not installed")
 
-PAGES = ["app_pages/dashboard.py", "app_pages/video_analysis.py", "app_pages/detection_results.py",
+PAGES = ["app_pages/dashboard.py", "app_pages/video_analysis.py", "app_pages/image_detection.py",
+         "app_pages/detection_results.py",
          "app_pages/severity_analysis.py", "app_pages/interactive_map.py", "app_pages/reports.py"]
 
 

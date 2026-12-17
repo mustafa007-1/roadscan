@@ -46,10 +46,13 @@ sev_filter = c1.multiselect("Severity", [x.value for x in (*Severity.graded(), S
                             default=[x.value for x in (*Severity.graded(), Severity.UNMEASURED)])
 cls_filter = c2.multiselect("Class", list(CLASS_CODES), default=list(CLASS_CODES))
 view = df[df["severity"].isin(sev_filter) & df["damage_class"].isin(cls_filter)]
-cols = ["defect_id", "damage_class", "severity", "severity_measurement_status", "normalized_size_metric",
+cols = ["defect_id", "damage_class", "severity", "relative_size_pct", "size_in_image", "severity_measurement_status", "normalized_size_metric",
         "normalized_size", "estimated_length", "estimated_width", "estimated_area", "crack_width",
         "estimated_length_m", "estimated_width_m", "distance_ahead_lw", "severity_reason"]
-st.dataframe(view[cols], hide_index=True, width="stretch")
+st.dataframe(view[[c for c in cols if c in view]], hide_index=True, width="stretch")
+
+st.caption("relative_size_pct is the share of the frame the defect's largest box covers. It needs no calibration, but it "
+           "depends on the camera distance, so it only helps to rank defects and is not a severity.")
 
 unmeasured = df[df["severity"] == Severity.UNMEASURED.value]
 if not unmeasured.empty:

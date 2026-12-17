@@ -33,6 +33,7 @@ runs/
 outputs/videos/*
 outputs/reports/*
 outputs/maps/*
+outputs/images/
 !outputs/**/.gitkeep
 
 # Calibration previews
