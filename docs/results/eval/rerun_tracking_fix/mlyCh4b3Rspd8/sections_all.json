@@ -1,0 +1,272 @@
+{
+  "A_default_640": {
+    "sections": 24,
+    "sections_found": 0,
+    "section_recall": 0.0,
+    "pipeline_defects": 1,
+    "defects_on_a_section": 0,
+    "defect_precision": 0.0,
+    "defects_outside_sections": [
+      1
+    ],
+    "extra_defects_in_found_sections": 0,
+    "margin_s": 2.0,
+    "per_section": [
+      {
+        "start_s": 12,
+        "end_s": 13,
+        "defect_ids": []
+      },
+      {
+        "start_s": 55,
+        "end_s": 55,
+        "defect_ids": []
+      },
+      {
+        "start_s": 234,
+        "end_s": 235,
+        "defect_ids": []
+      },
+      {
+        "start_s": 240,
+        "end_s": 240,
+        "defect_ids": []
+      },
+      {
+        "start_s": 248,
+        "end_s": 251,
+        "defect_ids": []
+      },
+      {
+        "start_s": 339,
+        "end_s": 340,
+        "defect_ids": []
+      },
+      {
+        "start_s": 347,
+        "end_s": 358,
+        "defect_ids": []
+      },
+      {
+        "start_s": 403,
+        "end_s": 403,
+        "defect_ids": []
+      },
+      {
+        "start_s": 477,
+        "end_s": 477,
+        "defect_ids": []
+      },
+      {
+        "start_s": 494,
+        "end_s": 494,
+        "defect_ids": []
+      },
+      {
+        "start_s": 506,
+        "end_s": 507,
+        "defect_ids": []
+      },
+      {
+        "start_s": 512,
+        "end_s": 514,
+        "defect_ids": []
+      },
+      {
+        "start_s": 526,
+        "end_s": 541,
+        "defect_ids": []
+      },
+      {
+        "start_s": 545,
+        "end_s": 545,
+        "defect_ids": []
+      },
+      {
+        "start_s": 567,
+        "end_s": 570,
+        "defect_ids": []
+      },
+      {
+        "start_s": 740,
+        "end_s": 748,
+        "defect_ids": []
+      },
+      {
+        "start_s": 753,
+        "end_s": 756,
+        "defect_ids": []
+      },
+      {
+        "start_s": 764,
+        "end_s": 765,
+        "defect_ids": []
+      },
+      {
+        "start_s": 770,
+        "end_s": 770,
+        "defect_ids": []
+      },
+      {
+        "start_s": 782,
+        "end_s": 784,
+        "defect_ids": []
+      },
+      {
+        "start_s": 792,
+        "end_s": 792,
+        "defect_ids": []
+      },
+      {
+        "start_s": 944,
+        "end_s": 945,
+        "defect_ids": []
+      },
+      {
+        "start_s": 953,
+        "end_s": 954,
+        "defect_ids": []
+      },
+      {
+        "start_s": 958,
+        "end_s": 958,
+        "defect_ids": []
+      }
+    ]
+  },
+  "F_1280_conf015": {
+    "sections": 24,
+    "sections_found": 0,
+    "section_recall": 0.0,
+    "pipeline_defects": 1,
+    "defects_on_a_section": 0,
+    "defect_precision": 0.0,
+    "defects_outside_sections": [
+      1
+    ],
+    "extra_defects_in_found_sections": 0,
+    "margin_s": 2.0,
+    "per_section": [
+      {
+        "start_s": 12,
+        "end_s": 13,
+        "defect_ids": []
+      },
+      {
+        "start_s": 55,
+        "end_s": 55,
+        "defect_ids": []
+      },
+      {
+        "start_s": 234,
+        "end_s": 235,
+        "defect_ids": []
+      },
+      {
+        "start_s": 240,
+        "end_s": 240,
+        "defect_ids": []
+      },
+      {
+        "start_s": 248,
+        "end_s": 251,
+        "defect_ids": []
+      },
+      {
+        "start_s": 339,
+        "end_s": 340,
+        "defect_ids": []
+      },
+      {
+        "start_s": 347,
+        "end_s": 358,
+        "defect_ids": []
+      },
+      {
+        "start_s": 403,
+        "end_s": 403,
+        "defect_ids": []
+      },
+      {
+        "start_s": 477,
+        "end_s": 477,
+        "defect_ids": []
+      },
+      {
+        "start_s": 494,
+        "end_s": 494,
+        "defect_ids": []
+      },
+      {
+        "start_s": 506,
+        "end_s": 507,
+        "defect_ids": []
+      },
+      {
+        "start_s": 512,
+        "end_s": 514,
+        "defect_ids": []
+      },
+      {
+        "start_s": 526,
+        "end_s": 541,
+        "defect_ids": []
+      },
+      {
+        "start_s": 545,
+        "end_s": 545,
+        "defect_ids": []
+      },
+      {
+        "start_s": 567,
+        "end_s": 570,
+        "defect_ids": []
+      },
+      {
+        "start_s": 740,
+        "end_s": 748,
+        "defect_ids": []
+      },
+      {
+        "start_s": 753,
+        "end_s": 756,
+        "defect_ids": []
+      },
+      {
+        "start_s": 764,
+        "end_s": 765,
+        "defect_ids": []
+      },
+      {
+        "start_s": 770,
+        "end_s": 770,
+        "defect_ids": []
+      },
+      {
+        "start_s": 782,
+        "end_s": 784,
+        "defect_ids": []
+      },
+      {
+        "start_s": 792,
+        "end_s": 792,
+        "defect_ids": []
+      },
+      {
+        "start_s": 944,
+        "end_s": 945,
+        "defect_ids": []
+      },
+      {
+        "start_s": 953,
+        "end_s": 954,
+        "defect_ids": []
+      },
+      {
+        "start_s": 958,
+        "end_s": 958,
+        "defect_ids": []
+      }
+    ]
+  }
+}

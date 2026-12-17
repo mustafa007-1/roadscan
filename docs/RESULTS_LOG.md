@@ -10,7 +10,7 @@ All numbers are copied from the actual Colab output; nothing is estimated.
 | mAP50 ≥ 0.50 | 0.596 (YOLO11s, RDD2022 val) | ✅ |
 | F1 ≥ 0.60 | 0.604 at conf 0.25 | ✅ |
 | ≥ 20 FPS | detector 80.7 FPS; full pipeline 24–26 FPS (T4, `--no-enhance`) | ✅ |
-| Counting within ±15% | human check on 43 frames: 2 of 3 matched (§13); AI-generated full-drive reference: 2 of 11 damaged sections found (§14) | ❌ not met |
+| Counting within ±15% | human check on 43 frames: 2 of 3 matched (§13); AI-generated full-drive reference: 2 of 11 damaged sections found (§14). After the tracking fix: 3 of 11 (§18) | ❌ not met |
 | Severity agreement ≥ 70% | 1 of 2 matched pairs (§13) | ❌ not demonstrated |
 
 Other findings: UK fine-tuning raises UK pothole mAP50 from 0.285 to 0.510 (§8); on Pakistani
@@ -22,7 +22,8 @@ camera footage RoadScan is run on, not only local Pakistani images. Section 7 li
 > **Correction, 17 December 2026.** Sections 10–16 were measured with a tracking bug that was fixed
 > afterwards (section 17). The conf 0.25 runs show no sign of wrongly joined defects, but the old code
 > also failed to count weak defects. The conf 0.15 runs (§11, §14, §15 run E, §16 run F) contain
-> defects joined from unrelated detections and should not be relied on until they are re-run.
+> defects joined from unrelated detections and should not be relied on. **Section 18 has the re-run
+> results and replaces them.**
 
 ## 1. Dataset (RDD2022 subset)
 
@@ -559,7 +560,7 @@ the sign of problem 1. It appears in 10 of the 14 defects in the three conf 0.15
 Islamabad run (for example #1: frames 29–189, 3 detections), 4 of 5 in run E of §15, and the only
 one in run F of §16. The statement in §15 that a lower threshold finds more damaged sections
 (1 → 5) therefore rests mostly on unreliable defects. The conf 0.25 files show no such defects.
-These drives have **not** been re-run yet: their videos are on the team Drive.
+The re-run is in section 18.
 
 ### Test data
 
@@ -601,4 +602,43 @@ zooming forward. Same weights, 640 px input, five-frame rule.
   settings and is not an accuracy figure for real video. 74% of the potholes are still missed: that is the
   detector's recall, which only better training data can raise.
 - Matching on IoU alone also makes it easier to join two large damaged patches that overlap in
-  consecutive frames. This is most likely on sparse photo sequences and should be checked in the re-run.
+  consecutive frames. This is most likely on sparse photo sequences; no such case was seen in the re-run (§18).
+
+## 18. Islamabad and Bengaluru re-run with the fixed tracking (17 December 2026, Colab T4)
+
+Same videos, weights and options as Cells 12, 14 and 15b; only the code changed (commit `d3f73af`).
+Scored with `training/evaluate_sections.py` against the same AI-generated references (§14, §16).
+Files: `docs/results/eval/rerun_tracking_fix/`.
+
+**Islamabad 7Awv, 11 confidently damaged sections**
+
+| Run | Sections found, before | Sections found, **now** | Defects on damage, now |
+|---|---:|---:|---:|
+| 640, conf 0.25 (Cell 12) | 2 | **3** | 5 of 5 |
+| 640, conf 0.15 (Cell 12) | 3 * | **5** | 8 of 8 |
+| A: 640, merged | 2 | **3** | 3 of 3 |
+| B: 1280, merged | 2 | **3** | 4 of 4 |
+| C: 1280, dashboard cut, merged | 1 | **2** | 2 of 2 |
+| D: UK run 2, 1280, dashboard cut, merged | 1 | **2** | 2 of 2 |
+| E: as C, conf 0.15 | 5 * | **2** | 2 of 2 |
+
+\* contained falsely joined defects (§17).
+
+**Bengaluru Ch4b3, 12 confidently damaged sections:** A 0 → 0, F 2 * → **0**. Both runs now report
+one defect, a pothole at frames 971–972, which is not in the reference.
+
+**Against Abdullah's three checked defects (§13, 4 s tolerance):** conf 0.25 still matches 2 of 3. Conf 0.15
+now matches **3 of 3**, including the crack at 756 s that the earlier Cell 12 runs missed, with one
+duplicate (the 613 s patch is counted twice without merging).
+
+Conclusions:
+- Every conf 0.25 setting on Islamabad finds one more section than before.
+- No defect is joined across distant frames any more: the longest one spans 18 s (frames 602–620).
+- **§15's main conclusion is withdrawn.** Its best setting (E, 4–5 of 11) owed that to falsely joined
+  defects. A lower threshold does help at 640 px without the dashboard cut (3 → 5), but not in E.
+- Cutting off the dashboard still hurts, as §15 found.
+- Bengaluru is worse than reported (0 of 12), which strengthens the conclusion of §16 that the
+  camera footage is the main gap.
+- **Limits.** The references are AI-generated, and the damaged sections cover more than a quarter of the
+  drive, so "on damage" is a lenient test. The human check has only three defects. The counting target
+  (±15%) is still not met.

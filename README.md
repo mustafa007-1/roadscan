@@ -27,7 +27,7 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 
 ## Project status
 
-**Update (17 December 2026), after v1.0.** A bug in how RoadScan used ByteTrack was found and fixed, and CLAHE + bilateral preprocessing is now off by default. On simulated drives made from 197 real labelled photos, the same model at the same threshold now counts 85 of 327 potholes instead of 33, at the same precision ([RESULTS_LOG §17](docs/RESULTS_LOG.md)). The Islamabad and Bengaluru results below were produced **before** the fix and have not been re-run; those at conf 0.15 should not be relied on.
+**Update (17 December 2026), after v1.0.** A bug in how RoadScan used ByteTrack was found and fixed, and CLAHE + bilateral preprocessing is now off by default. On simulated drives made from 197 real labelled photos, the same model at the same threshold now counts 85 of 327 potholes instead of 33, at the same precision ([RESULTS_LOG §17](docs/RESULTS_LOG.md)). The Islamabad and Bengaluru drives were re-run with the fix ([§18](docs/RESULTS_LOG.md)): on Islamabad RoadScan now finds 3 of 11 damaged sections at conf 0.25 (2 before) and 5 of 11 at conf 0.15, with every detection on a damaged section. Bengaluru stays at 0 of 12.
 
 **Final status (v1.0, 12 December 2026).** The project is complete as submitted; the items marked ❌ below were not achieved within the project time and are listed honestly with the evidence we have.
 
@@ -44,8 +44,8 @@ RoadScan is a Computer Vision project (BS Artificial Intelligence, Bahria Univer
 | Mapillary Islamabad sequences (CC BY-SA 4.0, real GPS) | ✅ 4 drives analysed end to end with GPS and map, at 24–26 FPS |
 | Islamabad annotations | ❌ not done: no locally labelled training set, so no Islamabad fine-tuning (future work) |
 | Independent video check (Islamabad drive 7Awv) | ✅ human review of 43 frames (§13) + AI-generated reference for all 1,000 frames (§14, supporting evidence only) |
-| Settings test + defect merging | ✅ 5 fixed settings on Islamabad; best finds 4–5 of 11 damaged sections; merging removes all double counts (§15) |
-| In-domain check (Bengaluru, India) | ✅ 1,000 photos, AI-generated reference: 0–2 of 12 damaged sections found, so the gap is mainly the camera footage (§16) |
+| Settings test + defect merging | ✅ 5 fixed settings on Islamabad, re-run after the tracking fix: 2–3 of 11 damaged sections; 640 input at conf 0.15 finds 5 of 11 (§18) |
+| In-domain check (Bengaluru, India) | ✅ 1,000 photos, AI-generated reference: 0 of 12 damaged sections found, so the gap is mainly the camera footage (§16, §18) |
 | Camera calibration | ✅ approximate calibration for one Islamabad drive (`config/calibration_mly7Awv.yaml`, about ±30% length error); ❌ no measured calibration of a team dashcam |
 | Brazilian highway pothole test set (MIT License) | ✅ 735 vehicle-camera photos: pothole AP50 0.250 at 640 px, 0.313 at 1024 px (§17) |
 | Pakistan pothole test set (Zenodo, CC BY 4.0) | ✅ run: pothole mAP50 0.105 (YOLO11s), 0.178 (UK run 2); large domain gap |
@@ -69,12 +69,12 @@ YOLO11s AP50 by class: D00 0.613 · D10 0.583 · D20 0.666 · D40 0.524.
 | mAP50 ≥ 0.50 | ✅ met: 0.596 |
 | F1 ≥ 0.60 | ✅ met: 0.604 |
 | ≥ 20 FPS | ✅ met: detector 80.7 FPS; full pipeline 24–26 FPS on 720p/960p video (T4, no enhancement) |
-| Counting accuracy within ±15% | ❌ not met. Human partial check (43 frames): 2 of 3 matched, 1 double count, 1 miss. AI-generated full-drive reference (Claude Fable 5.2): RoadScan finds 2 of 11 damaged sections (all its detections are on real damage). See RESULTS_LOG §13–14. |
+| Counting accuracy within ±15% | ❌ not met. Human partial check (43 frames): 2 of 3 matched, 1 double count, 1 miss. AI-generated full-drive reference (Claude Fable 5.2): RoadScan finds 3 of 11 damaged sections at conf 0.25 and 5 of 11 at conf 0.15 after the tracking fix (all its detections are on damaged sections). See RESULTS_LOG §13–14 and §18. |
 | Severity agreement ≥ 70% | ❌ not demonstrated: 1 of 2 matched pairs agree (50%), all within one grade; far too few pairs to judge |
 
 ### Known gaps
 
-- **Low recall on Islamabad roads:** against a full-drive AI-generated reference (Claude Fable 5.2), RoadScan (conf 0.25) found 2 of 11 confidently damaged sections; every detection it made was on real damage. Better settings (1280 input, conf 0.15) raised this to 4–5 of 11, but that run was affected by the tracking bug fixed later (§17); no setting meets the target (RESULTS_LOG §15). Defect merging (`--merge-gap-s 3`) removes the double counts. An in-domain drive from Bengaluru, India (a training country) shows the same low recall (0–2 of 12 damaged sections, §16), so the gap comes mainly from the **footage** (wide-angle windscreen cameras, photos 1–2 s apart) and not only from the country.
+- **Low recall on Islamabad roads:** against a full-drive AI-generated reference (Claude Fable 5.2), RoadScan finds 3 of 11 confidently damaged sections at conf 0.25 and 5 of 11 at conf 0.15 (640 input); every detection is on a damaged section (RESULTS_LOG §18). No setting meets the target. The 4–5 of 11 reported earlier for 1280 input with the dashboard cut off came from the tracking bug; that setting really finds 2. Defect merging (`--merge-gap-s 3`) removes the double counts. An in-domain drive from Bengaluru, India (a training country) shows even lower recall (0 of 12 damaged sections, §18), so the gap comes mainly from the **footage** (wide-angle windscreen cameras, photos 1–2 s apart) and not only from the country.
 - **Video counting at 1 photo per second:** on the Mapillary drive one long damaged section was split into two defects, and a crack visible in only about 3 photos was missed. Real 30 fps dashcam video should track better, but this was not tested.
 
 - **Domain gap:** YOLO11s scores pothole AP50 0.285 on UK phone photos, against 0.524 on RDD2022. UK fine-tuning raises it to 0.510 but costs some RDD2022 accuracy, so YOLO11s stays the main model (details in the results log).
@@ -613,7 +613,6 @@ The tests use small **synthetic** inputs (generated road images and videos, a sy
 
 ## Future improvements
 
-- Re-run the Islamabad and Bengaluru drives (notebook Cells 12, 14 and 15b) with the fixed tracker and update RESULTS_LOG §14–16.
 - Record and label video **from the camera RoadScan will be used with** (the team's own dashcam on Islamabad roads; Roboflow export → Cell 7) and fine-tune on it; this is the single most important next step. The Bengaluru check (§16) shows that footage type matters as much as country.
 - A full independent count and severity grading of a complete drive, to test the ±15% counting and ≥ 70% severity targets properly.
 - Measured calibration (lane width and camera height) of the team's own dashcam.
