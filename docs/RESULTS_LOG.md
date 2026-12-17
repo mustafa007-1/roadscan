@@ -15,8 +15,8 @@ All numbers are copied from the actual Colab output; nothing is estimated.
 
 Other findings: UK fine-tuning raises UK pothole mAP50 from 0.285 to 0.510 (§8); on Pakistani
 pothole photos the model reaches only 0.105–0.178 mAP50 (§12). On full drives RoadScan is precise
-but misses most damage, both in Islamabad (2–5 of 11 sections, §14–15) and on an in-domain drive
-in Bengaluru (0–2 of 12, §16), so the main missing piece is labelled data from the same kind of
+but misses most damage, both in Islamabad (2–5 of 11 sections, §18) and on an in-domain drive
+in Bengaluru (0 of 12, §18), so the main missing piece is labelled data from the same kind of
 camera footage RoadScan is run on, not only local Pakistani images. Section 7 lists the targets as they stood before the video check.
 
 > **Correction, 17 December 2026.** Sections 10–16 were measured with a tracking bug that was fixed
